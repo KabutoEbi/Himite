@@ -248,6 +248,65 @@ void main() {
     expect(find.text('アプリについて'), findsOneWidget);
   });
 
+  testWidgets('shows hosted, joining, and closed posts in my schedule', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final hostedPost = _post(capacity: 3);
+    final joiningPost = Post(
+      id: 'joining-post',
+      authorId: 'user-2',
+      title: '参加する夕食会',
+      place: 'レストラン',
+      time: now.add(const Duration(hours: 4)),
+      number: 4,
+      group: '全体',
+      deadline: now.add(const Duration(hours: 3)),
+      createdAt: now,
+    )..addParticipant(userId: 'user-1', displayName: 'あなた');
+    final closedPost = Post(
+      id: 'closed-post',
+      authorId: 'user-1',
+      title: '終了したランチ',
+      place: '食堂',
+      time: now.subtract(const Duration(days: 1)),
+      number: 3,
+      group: '全体',
+      deadline: now.subtract(const Duration(days: 1, hours: 1)),
+      createdAt: now.subtract(const Duration(days: 2)),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MainScreen(
+          posts: [hostedPost, joiningPost, closedPost],
+          currentUserId: 'user-1',
+          onAddPost: (_) {},
+          onUpdatePost: (_) {},
+          onDeletePost: (_) {},
+          onClosePost: (_) {},
+          onToggleParticipate: (_) {},
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('自分の予定'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('自分の予定'), findsOneWidget);
+    expect(find.text('昼ごはん'), findsOneWidget);
+    expect(find.text('参加する夕食会'), findsNothing);
+
+    await tester.tap(find.text('参加予定'));
+    await tester.pumpAndSettle();
+    expect(find.text('参加する夕食会'), findsOneWidget);
+    expect(find.text('昼ごはん'), findsNothing);
+
+    await tester.tap(find.text('終了済み'));
+    await tester.pumpAndSettle();
+    expect(find.text('終了したランチ'), findsOneWidget);
+  });
+
   testWidgets('opens details and allows participation', (tester) async {
     final post = _post(capacity: 3);
 

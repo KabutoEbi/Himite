@@ -1,17 +1,104 @@
-# himite
+# Himite
 
-A new Flutter project.
+Himiteは、友人やグループ内で食事・スポーツ・イベントなどの参加者を気軽に募集するためのFlutterアプリです。
 
-## Getting Started
+募集する人は、開催場所や日時、参加締切、募集人数、公開グループを設定できます。参加する人は募集の内容と空き状況を確認し、ワンタップで参加・取消ができます。
 
-This project is a starting point for a Flutter application.
+## 主な機能
 
-A few resources to get you started if this is your first Flutter project:
+- 募集の作成、編集、手動終了、削除
+- 募集への参加と参加取消
+- 定員と残り人数の表示
+- 参加者一覧の表示
+- グループ・開催日・参加状況による絞り込み
+- 新着順・開催日順・締切順での並び替え
+- 主催中・参加予定・終了済みを確認できる「自分の予定」
+- 締切・開催が近い募集、満員、募集終了のお知らせ
+- 終了した募集の自動アーカイブ
+- Hiveを使った端末内へのデータ保存
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## 基本的な使い方
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+1. ホーム画面の「＋」から募集を作成します。
+2. タイトル、場所、開催日時、参加締切などを入力して保存します。
+3. 募集一覧または詳細画面から参加・取消を行います。
+4. 右上の人物アイコンから、自分が主催している募集や参加予定を確認できます。
+5. 締切を過ぎた募集や手動で終了した募集は、アーカイブに移動します。
+
+## 開発環境
+
+- Flutter
+- Dart `^3.11.4`
+- Material 3
+- Hive CE Flutter
+
+## セットアップ
+
+Flutter SDKをインストールした状態で、次のコマンドを実行します。
+
+```sh
+flutter pub get
+flutter run
+```
+
+接続先を指定する場合は、利用可能なデバイスを確認してから起動します。
+
+```sh
+flutter devices
+flutter run -d <device-id>
+```
+
+## テストと静的解析
+
+```sh
+flutter test
+flutter analyze
+```
+
+## ディレクトリ構成
+
+```text
+lib/
+├── models/        # 募集データのモデル
+├── repositories/  # Hiveへの保存・読み込み
+├── screens/       # 各画面
+├── utils/         # 日時表示などの共通処理
+├── widgets/       # 再利用可能なUI部品
+└── main.dart      # アプリの起動と状態管理
+
+test/
+├── post_repository_test.dart  # データ永続化のテスト
+└── widget_test.dart           # モデルと画面操作のテスト
+```
+
+## 現在の仕様
+
+現在はローカルで動作するプロトタイプです。募集データは端末内に保存され、ユーザー情報とグループ候補はアプリ内の固定値を使用しています。複数端末間での募集共有、ユーザー認証、プッシュ通知にはまだ対応していません。
+
+## 今後実装したい機能
+
+### 優先度：高
+
+- ユーザー登録・ログインとプロフィール編集
+- バックエンドを利用した複数端末間の募集共有
+- 参加人数を安全に更新するリアルタイム同期
+- 締切前、開催前、満員、内容変更を知らせるプッシュ通知
+- ユーザーがグループを作成し、メンバーを招待できる機能
+
+### 優先度：中
+
+- 満員になった募集のキャンセル待ちと自動繰り上げ
+- 募集ごとのコメント・質問・主催者からのお知らせ
+- 招待リンクやQRコードによる募集の共有
+- 募集内容が変更・中止された場合の参加者への通知
+- 通知の既読管理と通知タイミングの設定
+
+### 優先度：低
+
+- GoogleカレンダーやAppleカレンダーへの予定追加
+- 開催場所を地図アプリで開く機能
+- オンライン開催URLの登録
+- 募集履歴の検索とキーワード絞り込み
+- ダークモードとアクセシビリティ設定
+
+最初の正式リリースに向けては、ユーザー認証、オンライン同期、プッシュ通知の3点を優先して実装する予定です。

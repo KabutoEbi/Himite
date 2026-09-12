@@ -6,6 +6,7 @@ import '../utils/app_messenger.dart';
 import '../widgets/participant_list.dart';
 import 'archive_screen.dart';
 import 'create_post_screen.dart';
+import 'my_posts_screen.dart';
 import 'notification_screen.dart';
 import 'post_detail_screen.dart';
 import 'settings_screen.dart';
@@ -95,6 +96,11 @@ class _MainScreenState extends State<MainScreen> {
         title: const Text('Himite'),
         centerTitle: true,
         actions: [
+          IconButton(
+            tooltip: '自分の予定',
+            onPressed: _openMyPosts,
+            icon: const Icon(Icons.person_outline_rounded),
+          ),
           IconButton(
             tooltip: 'アーカイブ',
             onPressed: _openArchive,
@@ -339,6 +345,21 @@ class _MainScreenState extends State<MainScreen> {
     return Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => ArchiveScreen(
+          posts: widget.posts,
+          currentUserId: widget.currentUserId,
+          onUpdatePost: _updatePost,
+          onDeletePost: _deletePost,
+          onClosePost: _closePost,
+          onToggleParticipate: _toggleParticipation,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openMyPosts() {
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => MyPostsScreen(
           posts: widget.posts,
           currentUserId: widget.currentUserId,
           onUpdatePost: _updatePost,
