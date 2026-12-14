@@ -1,11 +1,11 @@
 {
-    "name": "himite",
-    "short_name": "himite",
+    "name": "Himite",
+    "short_name": "Himite",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F4F6F5",
+    "theme_color": "#16835B",
+    "description": "友人やグループ内で気軽に参加者を募集できるアプリ。",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

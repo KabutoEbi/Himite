@@ -29,7 +29,7 @@ void main() {
 
   test('persists and restores every Post field', () async {
     final repository = await PostRepository.open();
-    final post = _post()..addParticipant(userId: 'user-2', displayName: '友達');
+    final post = _post();
 
     await repository.savePost(post);
     await Hive.box<dynamic>(PostRepository.boxName).close();
@@ -75,5 +75,7 @@ Post _post() {
     deadline: DateTime(2026, 8, 31, 11),
     createdAt: createdAt,
     isManuallyClosed: true,
+    participantIds: {'user-2'},
+    participantNames: {'user-2': '友達'},
   );
 }

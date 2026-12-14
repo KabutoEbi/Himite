@@ -3,9 +3,26 @@ import 'package:flutter/material.dart';
 final appScaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
 void showSuccessMessage(BuildContext context, String message) {
+  _showMessage(message, context: context, icon: Icons.check_circle_outline);
+}
+
+void showErrorMessage(String message) {
+  _showMessage(
+    message,
+    icon: Icons.error_outline,
+    backgroundColor: const Color(0xFFBA1A1A),
+  );
+}
+
+void _showMessage(
+  String message, {
+  BuildContext? context,
+  required IconData icon,
+  Color? backgroundColor,
+}) {
   final messenger =
       appScaffoldMessengerKey.currentState ??
-      ScaffoldMessenger.maybeOf(context);
+      (context == null ? null : ScaffoldMessenger.maybeOf(context));
   if (messenger == null) return;
   messenger
     ..hideCurrentSnackBar()
@@ -13,11 +30,12 @@ void showSuccessMessage(BuildContext context, String message) {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle_outline, color: Colors.white),
+            Icon(icon, color: Colors.white),
             const SizedBox(width: 10),
-            Text(message),
+            Expanded(child: Text(message)),
           ],
         ),
+        backgroundColor: backgroundColor,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),

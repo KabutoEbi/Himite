@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "704228207688",
+    "project_id": "himite-904d8",
+    "storage_bucket": "himite-904d8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:704228207688:android:f648080c44d3288d3f7c7d",
+        "android_client_info": {
+          "package_name": "com.example.himite"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA9e4S7AJRH4EBSsvTqJaqASJ2LLnod66w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,10 +1,61 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:himite/models/post.dart';
+import 'package:himite/screens/auth_screen.dart';
 import 'package:himite/screens/create_post_screen.dart';
 import 'package:himite/screens/main_screen.dart';
 
 void main() {
+  group('Authentication form', () {
+    testWidgets('validates login credentials before contacting Firebase', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+
+      await tester.tap(find.byKey(const ValueKey('auth-submit-button')));
+      await tester.pump();
+
+      expect(find.text('メールアドレスを入力してください'), findsOneWidget);
+      expect(find.text('パスワードを入力してください'), findsOneWidget);
+    });
+
+    testWidgets('switches to registration and validates its extra fields', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+
+      await tester.tap(find.byKey(const ValueKey('auth-toggle-mode-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('表示名'), findsOneWidget);
+      expect(find.text('パスワード（確認）'), findsOneWidget);
+      expect(find.text('アカウントを作成'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-name-field')),
+        'テストユーザー',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-email-field')),
+        'not-an-email',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-password-field')),
+        '1234567',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-confirm-password-field')),
+        'different',
+      );
+      await tester.tap(find.byKey(const ValueKey('auth-submit-button')));
+      await tester.pump();
+
+      expect(find.text('正しいメールアドレスを入力してください'), findsOneWidget);
+      expect(find.text('8文字以上で入力してください'), findsOneWidget);
+      expect(find.text('パスワードが一致しません'), findsOneWidget);
+    });
+  });
+
   group('Post participant management', () {
     test('adds and removes a participant', () {
       final post = _post(capacity: 2);
@@ -25,6 +76,43 @@ void main() {
       expect(post.addParticipant(userId: 'user-2', displayName: '友達'), isFalse);
       expect(post.participantCount, 1);
       expect(post.hasCapacity, isFalse);
+    });
+
+    test('does not accept a new participant after the deadline', () {
+      final now = DateTime.now();
+      final post = Post(
+        id: 'closed-post',
+        authorId: 'user-1',
+        title: '締切済みの募集',
+        place: '食堂',
+        time: now.add(const Duration(hours: 1)),
+        number: 3,
+        group: '全体',
+        deadline: now.subtract(const Duration(minutes: 1)),
+        createdAt: now.subtract(const Duration(hours: 1)),
+      );
+
+      expect(
+        post.addParticipant(userId: 'user-2', displayName: '友達', at: now),
+        isFalse,
+      );
+      expect(post.participantCount, 0);
+    });
+
+    test('generates a different id for every new post', () {
+      Post create() => Post.create(
+        authorId: 'user-1',
+        title: '昼ごはん',
+        place: '食堂',
+        time: DateTime.now().add(const Duration(hours: 2)),
+        number: 3,
+        group: '全体',
+        deadline: DateTime.now().add(const Duration(hours: 1)),
+      );
+
+      final ids = List.generate(100, (_) => create().id);
+
+      expect(ids.toSet(), hasLength(ids.length));
     });
   });
 

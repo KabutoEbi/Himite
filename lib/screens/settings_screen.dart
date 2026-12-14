@@ -1,7 +1,16 @@
 import 'package:flutter/material.dart';
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+  final String? currentUserName;
+  final String? currentUserEmail;
+  final Future<void> Function()? onSignOut;
+
+  const SettingsScreen({
+    super.key,
+    this.currentUserName,
+    this.currentUserEmail,
+    this.onSignOut,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -10,6 +19,22 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 16),
         children: [
+          if (onSignOut != null) ...[
+            const _SectionLabel('アカウント'),
+            _SettingsTile(
+              icon: Icons.person_outline_rounded,
+              title: currentUserName ?? 'ユーザー',
+              subtitle: currentUserEmail ?? 'メールアドレス未設定',
+            ),
+            const Divider(height: 1, indent: 72),
+            _SettingsTile(
+              icon: Icons.logout_rounded,
+              title: 'ログアウト',
+              subtitle: 'この端末のアカウントからログアウト',
+              onTap: () => _confirmSignOut(context),
+            ),
+            const SizedBox(height: 24),
+          ],
           const _SectionLabel('通知'),
           _SettingsTile(
             icon: Icons.notifications_outlined,
@@ -62,6 +87,29 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ログアウトしますか？'),
+        content: const Text('再度利用するにはログインが必要です。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('ログアウト'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    Navigator.of(context).pop();
+    await onSignOut?.call();
   }
 }
 

@@ -1,4 +1,6 @@
 class Post {
+  static int _lastGeneratedTimestamp = 0;
+
   final String id;
   final String authorId;
   final String title;
@@ -41,8 +43,16 @@ class Post {
     return isParticipating(userId) || (!isClosedAt(dateTime) && hasCapacity);
   }
 
-  bool addParticipant({required String userId, required String displayName}) {
-    if (isParticipating(userId) || !hasCapacity) return false;
+  bool addParticipant({
+    required String userId,
+    required String displayName,
+    DateTime? at,
+  }) {
+    if (isParticipating(userId) ||
+        isClosedAt(at ?? DateTime.now()) ||
+        !hasCapacity) {
+      return false;
+    }
     participantIds.add(userId);
     participantNames[userId] = displayName;
     return true;
@@ -70,7 +80,7 @@ class Post {
   }) {
     final now = DateTime.now();
     return Post(
-      id: now.millisecondsSinceEpoch.toString(),
+      id: _nextId(now),
       authorId: authorId,
       participantIds: participantIds,
       participantNames: participantNames,
@@ -82,6 +92,14 @@ class Post {
       deadline: deadline,
       createdAt: now,
     );
+  }
+
+  static String _nextId(DateTime now) {
+    final timestamp = now.microsecondsSinceEpoch;
+    _lastGeneratedTimestamp = timestamp > _lastGeneratedTimestamp
+        ? timestamp
+        : _lastGeneratedTimestamp + 1;
+    return _lastGeneratedTimestamp.toString();
   }
 
   Post copyWith({

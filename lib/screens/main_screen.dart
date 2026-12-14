@@ -18,6 +18,9 @@ enum PostSort { newest, eventDate, deadline }
 class MainScreen extends StatefulWidget {
   final List<Post> posts;
   final String currentUserId;
+  final String? currentUserName;
+  final String? currentUserEmail;
+  final Future<void> Function()? onSignOut;
   final void Function(Post) onAddPost;
   final void Function(Post) onUpdatePost;
   final void Function(String) onDeletePost;
@@ -28,6 +31,9 @@ class MainScreen extends StatefulWidget {
     super.key,
     required this.posts,
     required this.currentUserId,
+    this.currentUserName,
+    this.currentUserEmail,
+    this.onSignOut,
     required this.onAddPost,
     required this.onUpdatePost,
     required this.onDeletePost,
@@ -336,9 +342,15 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Future<void> _openSettings() {
-    return Navigator.of(
-      context,
-    ).push<void>(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => SettingsScreen(
+          currentUserName: widget.currentUserName,
+          currentUserEmail: widget.currentUserEmail,
+          onSignOut: widget.onSignOut,
+        ),
+      ),
+    );
   }
 
   Future<void> _openArchive() {
