@@ -58,18 +58,19 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyA9e4S7AJRH4EBSsvTqJaqASJ2LLnod66w',
-    appId: '1:704228207688:android:f648080c44d3288d3f7c7d',
+    appId: '1:704228207688:android:5bbaef03ee407e593f7c7d',
     messagingSenderId: '704228207688',
     projectId: 'himite-904d8',
     storageBucket: 'himite-904d8.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyA-dN0d_nla_fv3RGHrn32kRQH58jvdqSU',
-    appId: '1:704228207688:ios:bef2253089fb5faf3f7c7d',
+    apiKey: 'AIzaSyCky-Jv_mLDQOg5YaMPewREsKraGZN10No',
+    appId: '1:704228207688:ios:a16824047971e0243f7c7d',
     messagingSenderId: '704228207688',
     projectId: 'himite-904d8',
     storageBucket: 'himite-904d8.firebasestorage.app',
-    iosBundleId: 'com.example.himite',
+    iosClientId:
+        '704228207688-h2qk3r3c6vuj40ppeu5fbc870k6uga4u.apps.googleusercontent.com',
+    iosBundleId: 'com.kabutoebi.himite',
   );
 }

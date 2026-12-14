@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import '../models/app_notice.dart';
@@ -31,11 +32,11 @@ class MainScreen extends StatefulWidget {
   final String? currentUserName;
   final String? currentUserEmail;
   final Future<void> Function()? onSignOut;
-  final void Function(Post) onAddPost;
-  final void Function(Post) onUpdatePost;
-  final void Function(String) onDeletePost;
-  final void Function(String) onClosePost;
-  final void Function(String) onToggleParticipate;
+  final FutureOr<void> Function(Post) onAddPost;
+  final FutureOr<void> Function(Post) onUpdatePost;
+  final FutureOr<void> Function(String) onDeletePost;
+  final FutureOr<void> Function(String) onClosePost;
+  final FutureOr<void> Function(String) onToggleParticipate;
 
   const MainScreen({
     super.key,
@@ -233,7 +234,13 @@ class _MainScreenState extends State<MainScreen> {
                         currentUserId: widget.currentUserId,
                         now: now,
                         onShowParticipants: _showParticipants,
-                        onToggleParticipate: _toggleParticipation,
+                        onToggleParticipate: (id) async {
+                          try {
+                            await _toggleParticipation(id);
+                          } catch (_) {
+                            _showOperationError('参加状況を変更できませんでした');
+                          }
+                        },
                         onOpen: () => Navigator.of(context).push<void>(
                           MaterialPageRoute(
                             builder: (_) => PostDetailScreen(
@@ -258,12 +265,14 @@ class _MainScreenState extends State<MainScreen> {
   Future<void> _openCreatePost() async {
     final result = await Navigator.of(context).push<Post>(
       MaterialPageRoute(
-        builder: (_) => CreatePostScreen(currentUserId: widget.currentUserId),
+        builder: (_) => CreatePostScreen(
+          currentUserId: widget.currentUserId,
+          onSave: widget.onAddPost,
+        ),
       ),
     );
     if (result == null || !mounted) return;
-    widget.onAddPost(result);
-    _showSnackBar('募集の作成を受け付けました');
+    _showSnackBar('募集を作成しました');
   }
 
   Future<void> _openSettings() {
@@ -317,6 +326,7 @@ class _MainScreenState extends State<MainScreen> {
             notices: widget.notices!,
             onRead: widget.onReadNotice!,
             onReadAll: widget.onReadAllNotices!,
+            onOpen: _openNotice,
           ),
         ),
       );
@@ -335,31 +345,56 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 
-  void _toggleParticipation(String id) {
-    final post = _postById(id);
-    if (post == null) return;
-    final wasParticipating = post.isParticipating(widget.currentUserId);
-    widget.onToggleParticipate(id);
-    _showSnackBar(
-      post.groupId == null
-          ? (wasParticipating ? '参加を取り消しました' : '募集に参加しました')
-          : (wasParticipating ? '参加取消を受け付けました' : '参加申請を受け付けました'),
+  Future<void> _openNotice(AppNotice notice) async {
+    final post = _postById(notice.postId ?? '');
+    if (post == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('募集は削除されたか、現在閲覧できません')));
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => PostDetailScreen(
+          post: post,
+          currentUserId: widget.currentUserId,
+          onToggleParticipate: _toggleParticipation,
+          onUpdatePost: _updatePost,
+          onDeletePost: _deletePost,
+          onClosePost: _closePost,
+        ),
+      ),
     );
   }
 
-  void _updatePost(Post post) {
-    widget.onUpdatePost(post);
-    _showSnackBar('変更の保存を受け付けました');
+  void _showOperationError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _deletePost(String id) {
-    widget.onDeletePost(id);
-    _showSnackBar('募集の削除を受け付けました');
+  Future<void> _toggleParticipation(String id) async {
+    final post = _postById(id);
+    if (post == null) return;
+    final wasParticipating = post.isParticipating(widget.currentUserId);
+    await widget.onToggleParticipate(id);
+    _showSnackBar(wasParticipating ? '参加を取り消しました' : '募集に参加しました');
   }
 
-  void _closePost(String id) {
-    widget.onClosePost(id);
-    _showSnackBar('募集の終了を受け付けました');
+  Future<void> _updatePost(Post post) async {
+    await widget.onUpdatePost(post);
+    _showSnackBar('変更を保存しました');
+  }
+
+  Future<void> _deletePost(String id) async {
+    await widget.onDeletePost(id);
+    _showSnackBar('募集を削除しました');
+  }
+
+  Future<void> _closePost(String id) async {
+    await widget.onClosePost(id);
+    _showSnackBar('募集を終了しました');
   }
 
   Post? _postById(String id) {

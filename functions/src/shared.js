@@ -12,8 +12,19 @@ const options = {
   maxInstances: 10,
   enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== "true",
 };
-function uid(r) {
+async function uid(r, allowDeleting = false) {
   if (!r.auth) throw new HttpsError("unauthenticated", "ログインしてください");
+  if (!allowDeleting) {
+    try {
+      const profile = await getAuth().getUser(r.auth.uid);
+      if (profile.disabled) throw new Error("disabled");
+    } catch (_) {
+      throw new HttpsError("unauthenticated", "ログインし直してください");
+    }
+  }
+  const account = await db.doc("users/" + r.auth.uid).get();
+  if (!allowDeleting && account.data()?.deleting)
+    throw new HttpsError("failed-precondition", "アカウントを削除中です");
   return r.auth.uid;
 }
 function text(value, max = 200) {

@@ -2,14 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CLIENT_ID</key>
+	<string>704228207688-h2qk3r3c6vuj40ppeu5fbc870k6uga4u.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.704228207688-h2qk3r3c6vuj40ppeu5fbc870k6uga4u</string>
 	<key>API_KEY</key>
-	<string>AIzaSyA-dN0d_nla_fv3RGHrn32kRQH58jvdqSU</string>
+	<string>AIzaSyCky-Jv_mLDQOg5YaMPewREsKraGZN10No</string>
 	<key>GCM_SENDER_ID</key>
 	<string>704228207688</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.example.himite</string>
+	<string>com.kabutoebi.himite</string>
 	<key>PROJECT_ID</key>
 	<string>himite-904d8</string>
 	<key>STORAGE_BUCKET</key>
@@ -25,6 +29,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:704228207688:ios:bef2253089fb5faf3f7c7d</string>
+	<string>1:704228207688:ios:a16824047971e0243f7c7d</string>
 </dict>
 </plist>

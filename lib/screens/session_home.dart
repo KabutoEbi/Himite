@@ -119,56 +119,24 @@ class _SessionHomeState extends State<SessionHome> {
     super.dispose();
   }
 
-  void _addPost(Post post) {
-    _persistPost(post);
-  }
+  Future<void> _addPost(Post post) => _cloud.save(post);
 
-  void _toggleParticipating(String id) {
+  Future<void> _toggleParticipating(String id) async {
     final post = _postById(id);
-    if (post == null) return;
-
-    unawaited(
-      _runPersistence(
-        _cloud.participate(id, !post.isParticipating(_currentUserId)),
-        errorMessage: '参加処理に失敗しました。締切・定員・接続を確認してください',
-      ),
-    );
+    if (post == null) throw StateError('募集が見つかりません');
+    await _cloud.participate(id, !post.isParticipating(_currentUserId));
   }
 
-  void _updatePost(Post updatedPost) {
-    _persistPost(updatedPost);
-  }
-
-  void _deletePost(String id) {
-    if (_postById(id) == null) return;
-    unawaited(_runPersistence(_cloud.remove(id), errorMessage: '募集の削除に失敗しました'));
-  }
-
-  void _closePost(String id) {
+  Future<void> _updatePost(Post post) => _cloud.save(post);
+  Future<void> _deletePost(String id) => _cloud.remove(id);
+  Future<void> _closePost(String id) async {
     final post = _postById(id);
-    if (post == null || post.isManuallyClosed) return;
-    final closedPost = post.copyWith(isManuallyClosed: true);
-    _persistPost(closedPost);
+    if (post == null) throw StateError('募集が見つかりません');
+    await _cloud.save(post.copyWith(isManuallyClosed: true));
   }
 
   Post? _postById(String id) {
     return _posts.where((post) => post.id == id).firstOrNull;
-  }
-
-  void _persistPost(Post post) {
-    unawaited(_runPersistence(_cloud.save(post), errorMessage: '募集の保存に失敗しました'));
-  }
-
-  Future<void> _runPersistence(
-    Future<void> operation, {
-    required String errorMessage,
-  }) async {
-    try {
-      await operation;
-    } on Object catch (error) {
-      debugPrint('$errorMessage: $error');
-      showErrorMessage(errorMessage);
-    }
   }
 
   @override

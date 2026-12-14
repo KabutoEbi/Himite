@@ -7,11 +7,13 @@ class InboxScreen extends StatefulWidget {
   final ValueListenable<AsyncSnapshot<List<AppNotice>>> notices;
   final Future<void> Function(AppNotice) onRead;
   final Future<void> Function(List<AppNotice>) onReadAll;
+  final Future<void> Function(AppNotice)? onOpen;
   const InboxScreen({
     super.key,
     required this.notices,
     required this.onRead,
     required this.onReadAll,
+    this.onOpen,
   });
   @override
   State<InboxScreen> createState() => _InboxScreenState();
@@ -84,9 +86,12 @@ class _InboxScreenState extends State<InboxScreen> {
                     ),
                     isThreeLine: notice.createdAt != null,
                     trailing: notice.read ? null : const Text('未読'),
-                    onTap: _busy || notice.read
+                    onTap: _busy
                         ? null
-                        : () => _run(() => widget.onRead(notice)),
+                        : () => _run(() async {
+                            if (!notice.read) await widget.onRead(notice);
+                            await widget.onOpen?.call(notice);
+                          }),
                   );
                 },
               ),

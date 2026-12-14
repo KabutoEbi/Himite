@@ -8,9 +8,23 @@ const {
   groupFor,
   FieldValue,
   randomBytes,
+  getAuth,
 } = require("./shared");
+exports.getGroupMembers = onCall(options, async (r) => {
+  const user = await uid(r);
+  const group = await db.runTransaction((tx) => groupFor(tx, r.data.id, user));
+  const result = await getAuth().getUsers(
+    group.members.map((id) => ({ uid: id })),
+  );
+  return {
+    members: result.users.map((member) => ({
+      uid: member.uid,
+      name: member.displayName || "ユーザー",
+    })),
+  };
+});
 exports.createGroup = onCall(options, async (r) => {
-  const user = uid(r),
+  const user = await uid(r),
     name = text(r.data.name, 60);
   const ref = db.collection("groups").doc();
   const code = randomBytes(16).toString("hex");
@@ -21,7 +35,7 @@ exports.createGroup = onCall(options, async (r) => {
   return { id: ref.id };
 });
 exports.joinGroup = onCall(options, async (r) => {
-  const user = uid(r),
+  const user = await uid(r),
     code = text(r.data.code, 64);
   await db.runTransaction(async (tx) => {
     const invite = await tx.get(db.doc("invites/" + code));
@@ -35,7 +49,7 @@ exports.joinGroup = onCall(options, async (r) => {
   });
 });
 exports.leaveGroup = onCall(options, async (r) => {
-  const user = uid(r);
+  const user = await uid(r);
   await db.runTransaction(async (tx) => {
     const group = await groupFor(tx, r.data.id, user);
     if (group.ownerId === user)
@@ -44,7 +58,7 @@ exports.leaveGroup = onCall(options, async (r) => {
   });
 });
 exports.manageGroup = onCall(options, async (r) => {
-  const user = uid(r);
+  const user = await uid(r);
   await db.runTransaction(async (tx) => {
     const group = await groupFor(tx, r.data.id, user);
     if (group.ownerId !== user)

@@ -12,15 +12,74 @@
           "package_name": "com.example.himite"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "704228207688-3cvpeidej502jt7m1bs80n42scnit0o9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyA9e4S7AJRH4EBSsvTqJaqASJ2LLnod66w"
+        },
+        {
+          "current_key": "AIzaSyAStcVouOJGyQOFBkPKqvJmsR_uHEGid90"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "704228207688-3cvpeidej502jt7m1bs80n42scnit0o9.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "704228207688-4snc04lsgg10s8uk62fenqvt9fu2o7jp.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.himite"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:704228207688:android:5bbaef03ee407e593f7c7d",
+        "android_client_info": {
+          "package_name": "com.kabutoebi.himite"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "704228207688-3cvpeidej502jt7m1bs80n42scnit0o9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA9e4S7AJRH4EBSsvTqJaqASJ2LLnod66w"
+        },
+        {
+          "current_key": "AIzaSyAStcVouOJGyQOFBkPKqvJmsR_uHEGid90"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "704228207688-3cvpeidej502jt7m1bs80n42scnit0o9.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "704228207688-4snc04lsgg10s8uk62fenqvt9fu2o7jp.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.himite"
+              }
+            }
+          ]
         }
       }
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -9,11 +10,13 @@ import '../models/post.dart';
 class CreatePostScreen extends StatefulWidget {
   final String currentUserId;
   final Post? initialPost;
+  final FutureOr<void> Function(Post)? onSave;
 
   const CreatePostScreen({
     super.key,
     required this.currentUserId,
     this.initialPost,
+    this.onSave,
   });
 
   bool get isEditing => initialPost != null;
@@ -36,6 +39,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   DateTime? _selectedDeadline;
   String? _timeError;
   String? _deadlineError;
+  bool _saving = false;
+  Post? _draft;
 
   @override
   void initState() {
@@ -183,7 +188,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     );
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_saving) return;
     if (Firebase.apps.isNotEmpty && _groupId == null) {
       setState(() => _deadlineError = '設定からグループを作成または参加してください');
       return;
@@ -220,7 +226,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final number = _numberController.text.trim().isEmpty
         ? 0
         : int.parse(_numberController.text);
-    final existing = widget.initialPost;
+    final existing = widget.initialPost ?? _draft;
     final post = existing == null
         ? Post.create(
             authorId: widget.currentUserId,
@@ -241,7 +247,20 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             groupId: _groupId,
             deadline: _selectedDeadline,
           );
-    Navigator.of(context).pop(post);
+    _draft = post;
+    setState(() => _saving = true);
+    try {
+      await widget.onSave?.call(post);
+      if (mounted) Navigator.of(context).pop(post);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('保存できませんでした。入力内容を保持しています。再試行してください')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -361,7 +380,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             top: false,
             child: FilledButton(
               key: const ValueKey('save-post-button'),
-              onPressed: _submit,
+              onPressed: _saving ? null : _submit,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

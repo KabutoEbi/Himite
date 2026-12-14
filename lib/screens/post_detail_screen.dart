@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -7,16 +8,18 @@ import '../utils/date_time_format.dart';
 import '../widgets/participant_list.dart';
 import '../widgets/post_status_chip.dart';
 import 'create_post_screen.dart';
+import 'report_screen.dart';
+import '../repositories/cloud_repository.dart';
 
 enum _OwnerAction { edit, close, delete }
 
 class PostDetailScreen extends StatefulWidget {
   final Post post;
   final String currentUserId;
-  final void Function(String) onToggleParticipate;
-  final void Function(Post) onUpdatePost;
-  final void Function(String) onDeletePost;
-  final void Function(String) onClosePost;
+  final FutureOr<void> Function(String) onToggleParticipate;
+  final FutureOr<void> Function(Post) onUpdatePost;
+  final FutureOr<void> Function(String) onDeletePost;
+  final FutureOr<void> Function(String) onClosePost;
 
   const PostDetailScreen({
     super.key,
@@ -34,6 +37,7 @@ class PostDetailScreen extends StatefulWidget {
 
 class _PostDetailScreenState extends State<PostDetailScreen> {
   late Post _post;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -84,7 +88,43 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       appBar: AppBar(
         title: const Text('募集詳細'),
         actions: [
-          if (isOwner)
+          if (!isOwner && Firebase.apps.isNotEmpty && !_busy)
+            PopupMenuButton<String>(
+              tooltip: '安全とプライバシー',
+              onSelected: (action) async {
+                if (action == 'report') {
+                  final sent = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(
+                      builder: (_) => ReportScreen(postId: post.id),
+                    ),
+                  );
+                  if (sent == true && context.mounted) {
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(const SnackBar(content: Text('通報を受け付けました')));
+                  }
+                } else {
+                  final confirmed = await _showConfirmation(
+                    title: '主催者をブロックしますか？',
+                    message: 'この主催者の募集を一覧で非表示にし、互いの募集への新規参加を制限します。',
+                    actionLabel: 'ブロック',
+                  );
+                  if (!confirmed || !mounted) return;
+                  await _perform(() async {
+                    await CloudRepository().call('blockUser', {
+                      'userId': post.authorId,
+                      'blocked': true,
+                    });
+                    if (context.mounted) Navigator.of(context).pop();
+                  });
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'report', child: Text('募集を通報')),
+                PopupMenuItem(value: 'block', child: Text('主催者をブロック')),
+              ],
+            ),
+          if (isOwner && !_busy)
             PopupMenuButton<_OwnerAction>(
               tooltip: '募集を管理',
               onSelected: _handleOwnerAction,
@@ -161,11 +201,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           const SizedBox(height: 24),
           FilledButton.icon(
             key: const ValueKey('detail-participate-button'),
-            onPressed: canToggle
-                ? () {
-                    widget.onToggleParticipate(post.id);
-                    setState(() {});
-                  }
+            onPressed: canToggle && !_busy
+                ? () => _perform(() async {
+                    await widget.onToggleParticipate(post.id);
+                    if (mounted) setState(() {});
+                  })
                 : null,
             icon: Icon(isParticipating ? Icons.close : Icons.check),
             label: Text(
@@ -181,6 +221,22 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _perform(Future<void> Function() operation) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await operation();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('操作に失敗しました。接続・権限・空き状況を確認して再試行してください')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _handleOwnerAction(_OwnerAction action) async {
@@ -200,11 +256,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         builder: (_) => CreatePostScreen(
           currentUserId: widget.currentUserId,
           initialPost: _post,
+          onSave: widget.onUpdatePost,
         ),
       ),
     );
     if (updatedPost == null || !mounted) return;
-    widget.onUpdatePost(updatedPost);
     setState(() => _post = updatedPost);
   }
 
@@ -215,8 +271,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       actionLabel: '終了する',
     );
     if (!confirmed || !mounted) return;
-    widget.onClosePost(_post.id);
-    setState(() => _post = _post.copyWith(isManuallyClosed: true));
+    await _perform(() async {
+      await widget.onClosePost(_post.id);
+      if (mounted) {
+        setState(() => _post = _post.copyWith(isManuallyClosed: true));
+      }
+    });
   }
 
   Future<void> _deletePost() async {
@@ -228,8 +288,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
     if (!confirmed || !mounted) return;
     final navigator = Navigator.of(context);
-    widget.onDeletePost(_post.id);
-    navigator.popUntil((route) => route.isFirst);
+    await _perform(() async {
+      await widget.onDeletePost(_post.id);
+      if (mounted) navigator.popUntil((route) => route.isFirst);
+    });
   }
 
   Future<bool> _showConfirmation({

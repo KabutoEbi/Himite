@@ -10,7 +10,7 @@ const {
   getAuth,
 } = require("./shared");
 exports.savePost = onCall(options, async (r) => {
-  const user = uid(r),
+  const user = await uid(r),
     p = r.data;
   const id = identifier(p.id),
     groupId = identifier(p.groupId);
@@ -60,7 +60,7 @@ exports.savePost = onCall(options, async (r) => {
   });
 });
 exports.participate = onCall(options, async (r) => {
-  const user = uid(r);
+  const user = await uid(r);
   const profile = await getAuth().getUser(user);
   await db.runTransaction(async (tx) => {
     const ref = db.doc("posts/" + identifier(r.data.id));
@@ -68,6 +68,16 @@ exports.participate = onCall(options, async (r) => {
     if (!snap.exists) throw new HttpsError("not-found", "募集がありません");
     const p = snap.data();
     await groupFor(tx, p.groupId, user);
+    if (r.data.joining === true) {
+      const blocked = await tx.get(
+        db.doc("users/" + user + "/blocks/" + p.authorId),
+      );
+      const blockedByAuthor = await tx.get(
+        db.doc("users/" + p.authorId + "/blocks/" + user),
+      );
+      if (blocked.exists || blockedByAuthor.exists)
+        throw new HttpsError("permission-denied", "この募集には参加できません");
+    }
     const ids = new Set(p.participantIds),
       names = { ...p.participantNames };
     if (r.data.joining === true && !ids.has(user)) {
@@ -90,7 +100,7 @@ exports.participate = onCall(options, async (r) => {
   });
 });
 exports.deletePost = onCall(options, async (r) => {
-  const user = uid(r),
+  const user = await uid(r),
     ref = db.doc("posts/" + identifier(r.data.id));
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);

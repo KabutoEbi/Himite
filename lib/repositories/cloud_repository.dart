@@ -23,12 +23,28 @@ class CloudRepository {
     final values = <String, List<Post>>{};
     StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? groupsSubscription;
     var cancelled = false;
+    var blockedIds = <String>{};
+    StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? blocksSubscription;
     void emit() {
-      if (!cancelled) controller.add(values.values.expand((p) => p).toList());
+      if (!cancelled) {
+        controller.add(
+          values.values
+              .expand((p) => p)
+              .where((post) => !blockedIds.contains(post.authorId))
+              .toList(),
+        );
+      }
     }
 
     controller = StreamController<List<Post>>(
       onListen: () {
+        blocksSubscription = db
+            .collection('users/$uid/blocks')
+            .snapshots()
+            .listen((snapshot) {
+              blockedIds = snapshot.docs.map((doc) => doc.id).toSet();
+              emit();
+            }, onError: controller.addError);
         groupsSubscription = db
             .collection('groups')
             .where('members', arrayContains: uid)
@@ -63,6 +79,7 @@ class CloudRepository {
       },
       onCancel: () async {
         cancelled = true;
+        await blocksSubscription?.cancel();
         await groupsSubscription?.cancel();
         await Future.wait(subscriptions.values.map((s) => s.cancel()));
       },

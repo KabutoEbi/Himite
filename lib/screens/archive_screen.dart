@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/post.dart';
@@ -7,10 +8,10 @@ import 'post_detail_screen.dart';
 class ArchiveScreen extends StatelessWidget {
   final List<Post> posts;
   final String currentUserId;
-  final void Function(Post) onUpdatePost;
-  final void Function(String) onDeletePost;
-  final void Function(String) onClosePost;
-  final void Function(String) onToggleParticipate;
+  final FutureOr<void> Function(Post) onUpdatePost;
+  final FutureOr<void> Function(String) onDeletePost;
+  final FutureOr<void> Function(String) onClosePost;
+  final FutureOr<void> Function(String) onToggleParticipate;
 
   const ArchiveScreen({
     super.key,

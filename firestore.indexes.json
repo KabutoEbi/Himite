@@ -1,0 +1,11 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {"collectionGroup":"feed","fieldPath":"participantIds","indexes":[{"arrayConfig":"CONTAINS","queryScope":"COLLECTION_GROUP"}]},
+    {"collectionGroup":"feed","fieldPath":"id","indexes":[{"order":"ASCENDING","queryScope":"COLLECTION_GROUP"}]},
+    {"collectionGroup":"feed","fieldPath":"authorId","indexes":[{"order":"ASCENDING","queryScope":"COLLECTION_GROUP"}]},
+    {"collectionGroup":"notifications","fieldPath":"postId","indexes":[{"order":"ASCENDING","queryScope":"COLLECTION_GROUP"}]},
+    {"collectionGroup":"notifications","fieldPath":"authorId","indexes":[{"order":"ASCENDING","queryScope":"COLLECTION_GROUP"}]},
+    {"collectionGroup":"blocks","fieldPath":"userId","indexes":[{"order":"ASCENDING","queryScope":"COLLECTION_GROUP"}]}
+  ]
+}

@@ -1,4 +1,4 @@
-package com.example.himite
+package com.kabutoebi.himite
 
 import io.flutter.embedding.android.FlutterActivity
 

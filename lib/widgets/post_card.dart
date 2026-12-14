@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/post.dart';
 import '../utils/date_time_format.dart';
@@ -7,8 +8,8 @@ class PostCard extends StatelessWidget {
   final String currentUserId;
   final DateTime now;
   final VoidCallback onOpen;
-  final void Function(Post) onShowParticipants;
-  final void Function(String) onToggleParticipate;
+  final FutureOr<void> Function(Post) onShowParticipants;
+  final FutureOr<void> Function(String) onToggleParticipate;
   const PostCard({
     super.key,
     required this.post,

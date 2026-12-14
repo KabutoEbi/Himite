@@ -4,4 +4,5 @@ module.exports = {
   ...require("./src/posts"),
   ...require("./src/accounts"),
   ...require("./src/notifications"),
+  ...require("./src/moderation"),
 };

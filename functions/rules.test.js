@@ -69,6 +69,17 @@ test("device tokens are scoped to the signed-in user", async () => {
     setDoc(doc(db, "users/bob/devices/device"), { token: "test" }),
   );
 });
+test("clients cannot forge reports or grant themselves moderation access", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  await assertFails(
+    setDoc(doc(alice, "reports/forged"), { reporterId: "bob", reason: "fake" }),
+  );
+  await assertFails(getDocs(collection(alice, "reports")));
+  await assertFails(setDoc(doc(alice, "users/alice"), { moderator: true }));
+  await assertFails(
+    setDoc(doc(alice, "users/alice/blocks/bob"), { userId: "bob" }),
+  );
+});
 test("only the recipient can read a notice and change its read flag", async () => {
   await env.withSecurityRulesDisabled(async (c) => {
     await setDoc(doc(c.firestore(), "users/alice/notifications/notice"), {

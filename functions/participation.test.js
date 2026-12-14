@@ -80,6 +80,21 @@ test("closed posts and outsiders cannot join", async () => {
     }),
   );
 });
+test("group roster exposes display names only to current members", async () => {
+  const result = await api.getGroupMembers.run({
+    auth: { uid: "first" },
+    data: { id: "race" },
+  });
+  assert.equal(result.members.length, 3);
+  assert.ok(result.members.every((member) => typeof member.name === "string"));
+  assert.ok(result.members.every((member) => !Object.hasOwn(member, "email")));
+  await assert.rejects(
+    api.getGroupMembers.run({
+      auth: { uid: "outsider" },
+      data: { id: "race" },
+    }),
+  );
+});
 test("only owners can manage a group and invitation rotation revokes the old code", async () => {
   const db = getFirestore();
   const group = await api.createGroup.run({

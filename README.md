@@ -68,6 +68,18 @@ READMEを公開すると、このログイン情報も公開されます。
 
 ## テストと静的解析
 
+GitHub Actionsの[CI](https://github.com/KabutoEbi/Himite/actions/workflows/ci.yml)で、
+push・Pull Request時と手動実行時に次を検証します。
+
+- Dartの整形、Flutter静的解析、ユニット・Widgetテストとカバレッジ収集
+- Webリリースビルド、AndroidデバッグAPKのビルド
+- Cloud Functionsの構文・整形チェック
+- Firebase Auth／Firestore Emulatorによるサーバー・アクセス権限・同時参加テスト
+
+本番FirebaseへのログインやGitHub Secretsは不要です。サーバーテストは
+`demo-himite`だけで実行し、デプロイ・ストア公開・実機への通知送信は行いません。
+iOS署名・APNsの確認はCIの対象外です。
+
 ```sh
 flutter test
 flutter analyze
@@ -90,6 +102,11 @@ test/
 ```
 
 ## 現在の仕様
+
+公開はAndroidから開始し、その後iOSへ対応します。正式アプリIDは
+`com.kabutoebi.himite`です。招待制グループを採用し、募集の通報・主催者のブロックに対応します。
+アカウント削除時は投稿などの本人データを削除し、主催権は次のメンバーへ引き継ぎます。
+最後の1人のグループは削除します。
 
 Firebase Authenticationで認証し、募集・グループはFirestoreで同期します。
 参加・取消はCloud FunctionsのTransactionで定員と所属を確認します。

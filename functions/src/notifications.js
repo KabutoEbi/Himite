@@ -1,14 +1,31 @@
 "use strict";
 const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
-const { db, options, FieldValue, getMessaging } = require("./shared");
-async function notify(user, id, title, body) {
+const { db, options, FieldValue, getMessaging, getAuth } = require("./shared");
+async function notify(user, id, title, body, postId) {
+  const post = await db.doc("posts/" + postId).get();
+  if (!post.exists) return;
+  const author = post.data().authorId;
+  const [account, blocked, blockedBy] = await Promise.all([
+    db.doc("users/" + user).get(),
+    db.doc("users/" + user + "/blocks/" + author).get(),
+    db.doc("users/" + author + "/blocks/" + user).get(),
+  ]);
+  if (account.data()?.deleting || blocked.exists || blockedBy.exists) return;
+  try {
+    await getAuth().getUser(user);
+  } catch (error) {
+    if (error.code === "auth/user-not-found") return;
+    throw error;
+  }
   const ref = db.doc("users/" + user + "/notifications/" + id);
   const claimed = await db.runTransaction(async (tx) => {
     if ((await tx.get(ref)).exists) return false;
     tx.create(ref, {
       title,
       body,
+      postId,
+      authorId: author,
       createdAt: FieldValue.serverTimestamp(),
       read: false,
     });
@@ -21,6 +38,7 @@ async function notify(user, id, title, body) {
       await getMessaging().send({
         token: device.data().token,
         notification: { title, body },
+        data: { postId },
       });
     } catch (e) {
       if (
@@ -38,18 +56,24 @@ exports.postChanged = onDocumentWritten(
   { document: "posts/{id}", region: options.region, maxInstances: 10 },
   async (e) => {
     const before = e.data.before.data(),
-      after = e.data.after.data(),
+      after = (await db.doc("posts/" + e.params.id).get()).data(),
       p = after || before;
     if (!p) return;
     const group = await db.doc("groups/" + p.groupId).get();
     const members = group.exists ? group.data().members : [];
-    const batch = db.batch();
-    for (const user of members) {
-      const ref = db.doc("users/" + user + "/feed/" + e.params.id);
-      if (after) batch.set(ref, after);
-      else batch.delete(ref);
+    // Clients subscribe to canonical posts; avoid recreating deleted personal data.
+    if (!after) {
+      const copies = await db
+        .collectionGroup("feed")
+        .where("id", "==", e.params.id)
+        .get();
+      for (let i = 0; i < copies.docs.length; i += 300) {
+        const batch = db.batch();
+        for (const copy of copies.docs.slice(i, i + 300))
+          batch.delete(copy.ref);
+        await batch.commit();
+      }
     }
-    await batch.commit();
     if (
       before &&
       after &&
@@ -61,7 +85,9 @@ exports.postChanged = onDocumentWritten(
       await Promise.all(
         after.participantIds
           .filter((u) => members.includes(u))
-          .map((u) => notify(u, e.id, "募集が変更されました", after.title)),
+          .map((u) =>
+            notify(u, e.id, "募集が変更されました", after.title, e.params.id),
+          ),
       );
     }
     if (
@@ -70,7 +96,13 @@ exports.postChanged = onDocumentWritten(
       after.participantIds.length === after.number &&
       (!before || before.participantIds.length < after.number)
     )
-      await notify(after.authorId, e.id, "募集が満員になりました", after.title);
+      await notify(
+        after.authorId,
+        e.id,
+        "募集が満員になりました",
+        after.title,
+        e.params.id,
+      );
   },
 );
 exports.groupChanged = onDocumentWritten(
@@ -83,16 +115,14 @@ exports.groupChanged = onDocumentWritten(
       .where("groupId", "==", e.params.id)
       .get();
     for (const user of new Set([...before, ...after])) {
-      const added = !before.includes(user) && after.includes(user);
       const removed = before.includes(user) && !after.includes(user);
-      if (!added && !removed) continue;
+      if (!removed) continue;
       // Bounded batches support groups with more than 500 historic posts.
       for (let i = 0; i < posts.docs.length; i += 400) {
         const batch = db.batch();
         for (const post of posts.docs.slice(i, i + 400)) {
           const ref = db.doc("users/" + user + "/feed/" + post.id);
-          if (added) batch.set(ref, post.data());
-          else batch.delete(ref);
+          batch.delete(ref);
         }
         await batch.commit();
       }
@@ -131,6 +161,7 @@ exports.reminders = onSchedule(
             doc.id + "-event-" + p.time,
             "開催が近づいています",
             p.title,
+            doc.id,
           );
         if (
           Date.parse(p.deadline) > now &&
@@ -141,6 +172,7 @@ exports.reminders = onSchedule(
             doc.id + "-deadline-" + p.deadline,
             "締切が近づいています",
             p.title,
+            doc.id,
           );
       }
     }

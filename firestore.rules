@@ -23,6 +23,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['token'])
         && request.resource.data.token is string;
     }
+    match /users/{uid}/blocks/{id} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
     match /users/{uid}/notifications/{id} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow update: if signedIn() && request.auth.uid == uid
