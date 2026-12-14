@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import '../models/post.dart';
 import '../utils/date_time_format.dart';
@@ -41,6 +43,33 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (Firebase.apps.isNotEmpty && _post.groupId != null) {
+      return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance.doc('posts/${_post.id}').snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Scaffold(
+              appBar: AppBar(),
+              body: const Center(child: Text('募集を取得できません')),
+            );
+          }
+          if (snapshot.hasData && !snapshot.data!.exists) {
+            return Scaffold(
+              appBar: AppBar(),
+              body: const Center(child: Text('募集は削除されました')),
+            );
+          }
+          if (snapshot.data?.data() != null) {
+            _post = Post.fromJson(snapshot.data!.data()!);
+          }
+          return _buildDetail(context);
+        },
+      );
+    }
+    return _buildDetail(context);
+  }
+
+  Widget _buildDetail(BuildContext context) {
     final post = _post;
     final isOwner = post.authorId == widget.currentUserId;
     final isClosed = post.isClosedAt(DateTime.now());

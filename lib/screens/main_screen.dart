@@ -4,6 +4,7 @@ import '../models/post.dart';
 import '../utils/date_time_format.dart';
 import '../utils/app_messenger.dart';
 import '../widgets/participant_list.dart';
+import '../widgets/post_card.dart';
 import 'archive_screen.dart';
 import 'create_post_screen.dart';
 import 'my_posts_screen.dart';
@@ -189,135 +190,21 @@ class _MainScreenState extends State<MainScreen> {
                     itemCount: filtered.length,
                     itemBuilder: (context, index) {
                       final post = filtered[index];
-                      final isParticipating = post.isParticipating(
-                        widget.currentUserId,
-                      );
-                      final isClosed = post.isClosedAt(now);
-                      final canJoin = post.canToggleParticipation(
-                        widget.currentUserId,
-                        now,
-                      );
-                      return Card(
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () => Navigator.of(context).push<void>(
-                            MaterialPageRoute(
-                              builder: (_) => PostDetailScreen(
-                                post: post,
-                                currentUserId: widget.currentUserId,
-                                onToggleParticipate: _toggleParticipation,
-                                onUpdatePost: _updatePost,
-                                onDeletePost: _deletePost,
-                                onClosePost: _closePost,
-                              ),
-                            ),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        post.title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Text(
-                                      post.group,
-                                      style: TextStyle(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 10),
-                                _PostMetaRow(
-                                  icon: Icons.location_on_outlined,
-                                  text: post.place,
-                                ),
-                                const SizedBox(height: 5),
-                                _PostMetaRow(
-                                  icon: Icons.calendar_today_outlined,
-                                  text: formatDateTime(post.time),
-                                ),
-                                const SizedBox(height: 12),
-                                const Divider(height: 1),
-                                const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    TextButton.icon(
-                                      key: ValueKey('participants-${post.id}'),
-                                      style: TextButton.styleFrom(
-                                        padding: EdgeInsets.zero,
-                                        minimumSize: const Size(0, 32),
-                                        tapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
-                                      ),
-                                      onPressed: () => _showParticipants(post),
-                                      icon: const Icon(
-                                        Icons.group_outlined,
-                                        size: 17,
-                                      ),
-                                      label: Text(
-                                        post.number > 0
-                                            ? '${post.participantCount}/${post.number}人'
-                                            : '${post.participantCount}人',
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    _CapacityIndicator(post: post),
-                                    const Spacer(),
-                                    Text(
-                                      '締切 ${formatDateTime(post.deadline)}',
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.bodySmall,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    IconButton(
-                                      iconSize: 21,
-                                      visualDensity: VisualDensity.compact,
-                                      icon: Icon(
-                                        isParticipating
-                                            ? Icons.check_circle
-                                            : Icons.check_circle_outline,
-                                        color: isParticipating
-                                            ? Theme.of(
-                                                context,
-                                              ).colorScheme.primary
-                                            : null,
-                                      ),
-                                      onPressed: canJoin
-                                          ? () => _toggleParticipation(post.id)
-                                          : null,
-                                      tooltip: isParticipating
-                                          ? '参加を取り消す'
-                                          : isClosed
-                                          ? '募集は終了しました'
-                                          : !post.hasCapacity
-                                          ? '定員に達しました'
-                                          : '参加予定にする',
-                                    ),
-                                  ],
-                                ),
-                              ],
+                      return PostCard(
+                        post: post,
+                        currentUserId: widget.currentUserId,
+                        now: now,
+                        onShowParticipants: _showParticipants,
+                        onToggleParticipate: _toggleParticipation,
+                        onOpen: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => PostDetailScreen(
+                              post: post,
+                              currentUserId: widget.currentUserId,
+                              onToggleParticipate: _toggleParticipation,
+                              onUpdatePost: _updatePost,
+                              onDeletePost: _deletePost,
+                              onClosePost: _closePost,
                             ),
                           ),
                         ),
@@ -338,7 +225,7 @@ class _MainScreenState extends State<MainScreen> {
     );
     if (result == null || !mounted) return;
     widget.onAddPost(result);
-    _showSnackBar('募集を作成しました');
+    _showSnackBar('募集の作成を受け付けました');
   }
 
   Future<void> _openSettings() {
@@ -403,22 +290,26 @@ class _MainScreenState extends State<MainScreen> {
     if (post == null) return;
     final wasParticipating = post.isParticipating(widget.currentUserId);
     widget.onToggleParticipate(id);
-    _showSnackBar(wasParticipating ? '参加を取り消しました' : '募集に参加しました');
+    _showSnackBar(
+      post.groupId == null
+          ? (wasParticipating ? '参加を取り消しました' : '募集に参加しました')
+          : (wasParticipating ? '参加取消を受け付けました' : '参加申請を受け付けました'),
+    );
   }
 
   void _updatePost(Post post) {
     widget.onUpdatePost(post);
-    _showSnackBar('変更を保存しました');
+    _showSnackBar('変更の保存を受け付けました');
   }
 
   void _deletePost(String id) {
     widget.onDeletePost(id);
-    _showSnackBar('募集を削除しました');
+    _showSnackBar('募集の削除を受け付けました');
   }
 
   void _closePost(String id) {
     widget.onClosePost(id);
-    _showSnackBar('募集を終了しました');
+    _showSnackBar('募集の終了を受け付けました');
   }
 
   Post? _postById(String id) {
@@ -597,71 +488,6 @@ class _MainScreenState extends State<MainScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _CapacityIndicator extends StatelessWidget {
-  final Post post;
-
-  const _CapacityIndicator({required this.post});
-
-  @override
-  Widget build(BuildContext context) {
-    if (post.number <= 0) {
-      return const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.all_inclusive_rounded, size: 15, color: Color(0xFF66736D)),
-          SizedBox(width: 5),
-          Text(
-            '定員なし',
-            style: TextStyle(fontSize: 12, color: Color(0xFF66736D)),
-          ),
-        ],
-      );
-    }
-
-    final remaining = (post.number - post.participantCount).clamp(
-      0,
-      post.number,
-    );
-    final isFull = remaining == 0;
-    return Text(
-      isFull ? '満員' : '残り$remaining人',
-      key: ValueKey('remaining-capacity-${post.id}'),
-      style: TextStyle(
-        color: isFull
-            ? const Color(0xFF8B9691)
-            : Theme.of(context).colorScheme.primary,
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-      ),
-    );
-  }
-}
-
-class _PostMetaRow extends StatelessWidget {
-  final IconData icon;
-  final String text;
-
-  const _PostMetaRow({required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 15, color: const Color(0xFF66736D)),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF66736D)),
-          ),
-        ),
-      ],
     );
   }
 }

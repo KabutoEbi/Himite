@@ -8,6 +8,7 @@ class Post {
   final DateTime time;
   final int number;
   final String group;
+  final String? groupId;
   final DateTime deadline;
   final DateTime createdAt;
   final bool isManuallyClosed;
@@ -24,6 +25,7 @@ class Post {
     required this.time,
     required this.number,
     required this.group,
+    this.groupId,
     required this.deadline,
     required this.createdAt,
     this.isManuallyClosed = false,
@@ -74,6 +76,7 @@ class Post {
     required DateTime time,
     required int number,
     required String group,
+    String? groupId,
     required DateTime deadline,
     Set<String>? participantIds,
     Map<String, String>? participantNames,
@@ -89,6 +92,7 @@ class Post {
       time: time,
       number: number,
       group: group,
+      groupId: groupId,
       deadline: deadline,
       createdAt: now,
     );
@@ -108,6 +112,7 @@ class Post {
     DateTime? time,
     int? number,
     String? group,
+    String? groupId,
     DateTime? deadline,
     bool? isManuallyClosed,
   }) {
@@ -119,6 +124,7 @@ class Post {
       time: time ?? this.time,
       number: number ?? this.number,
       group: group ?? this.group,
+      groupId: groupId ?? this.groupId,
       deadline: deadline ?? this.deadline,
       createdAt: createdAt,
       isManuallyClosed: isManuallyClosed ?? this.isManuallyClosed,
@@ -136,6 +142,7 @@ class Post {
       'time': time.toIso8601String(),
       'number': number,
       'group': group,
+      'groupId': groupId,
       'deadline': deadline.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
       'isManuallyClosed': isManuallyClosed,
@@ -154,6 +161,7 @@ class Post {
       time: DateTime.parse(json['time'] as String),
       number: json['number'] as int,
       group: json['group'] as String,
+      groupId: json['groupId'] as String?,
       deadline: DateTime.parse(json['deadline'] as String),
       createdAt: DateTime.parse(json['createdAt'] as String),
       isManuallyClosed: json['isManuallyClosed'] as bool? ?? false,

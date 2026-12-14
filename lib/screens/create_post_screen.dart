@@ -1,5 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import '../models/post.dart';
 
@@ -21,6 +24,8 @@ class CreatePostScreen extends StatefulWidget {
 
 class _CreatePostScreenState extends State<CreatePostScreen> {
   static const _availableGroups = ['全体', '親しい友達', 'サッカー部', '大学の友達'];
+  Map<String, String> _groups = {};
+  String? _groupId;
 
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
@@ -44,6 +49,28 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     _selectedGroup = post?.group ?? _availableGroups.first;
     _selectedTime = post?.time;
     _selectedDeadline = post?.deadline;
+    _groupId = post?.groupId;
+    if (Firebase.apps.isNotEmpty && FirebaseAuth.instance.currentUser != null) {
+      FirebaseFirestore.instance
+          .collection('groups')
+          .where('members', arrayContains: widget.currentUserId)
+          .get()
+          .then((snapshot) {
+            if (!mounted) return;
+            setState(() {
+              _groups = {
+                for (final d in snapshot.docs) d.id: d.data()['name'] as String,
+              };
+              _groupId ??= _groups.keys.firstOrNull;
+              if (_groupId != null) {
+                _selectedGroup = _groups[_groupId] ?? _selectedGroup;
+              }
+            });
+          })
+          .catchError((Object error) {
+            if (mounted) setState(() => _deadlineError = 'グループを取得できません');
+          });
+    }
   }
 
   @override
@@ -157,6 +184,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   void _submit() {
+    if (Firebase.apps.isNotEmpty && _groupId == null) {
+      setState(() => _deadlineError = '設定からグループを作成または参加してください');
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
     setState(() {
       _timeError = null;
@@ -198,6 +229,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             time: _selectedTime!,
             number: number,
             group: _selectedGroup,
+            groupId: _groupId,
             deadline: _selectedDeadline!,
           )
         : existing.copyWith(
@@ -206,6 +238,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             time: _selectedTime,
             number: number,
             group: _selectedGroup,
+            groupId: _groupId,
             deadline: _selectedDeadline,
           );
     Navigator.of(context).pop(post);
@@ -278,16 +311,25 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               const _SectionLabel('公開設定'),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                initialValue: _selectedGroup,
+                key: ValueKey(_groups.keys.join(',')),
+                initialValue: _groups.isEmpty ? _selectedGroup : _groupId,
                 decoration: const InputDecoration(labelText: 'グループ'),
-                items: _availableGroups
-                    .map(
-                      (group) =>
-                          DropdownMenuItem(value: group, child: Text(group)),
-                    )
-                    .toList(),
+                items:
+                    (_groups.isEmpty ? _availableGroups : _groups.keys.toList())
+                        .map(
+                          (group) => DropdownMenuItem(
+                            value: group,
+                            child: Text(_groups[group] ?? group),
+                          ),
+                        )
+                        .toList(),
                 onChanged: (value) {
-                  if (value != null) setState(() => _selectedGroup = value);
+                  if (value != null) {
+                    setState(() {
+                      _groupId = _groups.containsKey(value) ? value : null;
+                      _selectedGroup = _groups[value] ?? value;
+                    });
+                  }
                 },
               ),
               const SizedBox(height: 12),

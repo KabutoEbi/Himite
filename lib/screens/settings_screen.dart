@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'cloud_settings_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   final String? currentUserName;
@@ -19,22 +20,6 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 16),
         children: [
-          if (onSignOut != null) ...[
-            const _SectionLabel('アカウント'),
-            _SettingsTile(
-              icon: Icons.person_outline_rounded,
-              title: currentUserName ?? 'ユーザー',
-              subtitle: currentUserEmail ?? 'メールアドレス未設定',
-            ),
-            const Divider(height: 1, indent: 72),
-            _SettingsTile(
-              icon: Icons.logout_rounded,
-              title: 'ログアウト',
-              subtitle: 'この端末のアカウントからログアウト',
-              onTap: () => _confirmSignOut(context),
-            ),
-            const SizedBox(height: 24),
-          ],
           const _SectionLabel('通知'),
           _SettingsTile(
             icon: Icons.notifications_outlined,
@@ -58,6 +43,32 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
+          if (onSignOut != null) ...[
+            const _SectionLabel('アカウント'),
+            _SettingsTile(
+              icon: Icons.manage_accounts_outlined,
+              title: 'グループ・アカウント管理',
+              subtitle: '招待・プロフィール・通知・アカウント削除',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const CloudSettingsScreen(),
+                ),
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.person_outline_rounded,
+              title: currentUserName ?? 'ユーザー',
+              subtitle: currentUserEmail ?? 'メールアドレス未設定',
+            ),
+            const Divider(height: 1, indent: 72),
+            _SettingsTile(
+              icon: Icons.logout_rounded,
+              title: 'ログアウト',
+              subtitle: 'この端末のアカウントからログアウト',
+              onTap: () => _confirmSignOut(context),
+            ),
+            const SizedBox(height: 24),
+          ],
           const _SectionLabel('アプリについて'),
           const _SettingsTile(
             icon: Icons.info_outline_rounded,

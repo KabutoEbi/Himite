@@ -1,0 +1,70 @@
+const { test, before, after } = require("node:test");
+const {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds,
+} = require("@firebase/rules-unit-testing");
+const {
+  doc,
+  setDoc,
+  getDoc,
+  collection,
+  query,
+  where,
+  getDocs,
+} = require("firebase/firestore");
+const fs = require("node:fs");
+let env;
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: "demo-himite",
+    firestore: {
+      host: "127.0.0.1",
+      port: 8080,
+      rules: fs.readFileSync("../firestore.rules", "utf8"),
+    },
+  });
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), "groups/g"), {
+      members: ["alice"],
+      ownerId: "alice",
+    });
+    await setDoc(doc(c.firestore(), "posts/p"), {
+      groupId: "g",
+      title: "private",
+    });
+  });
+});
+after(async () => {
+  await env?.cleanup();
+});
+test("members can read their group and posts", async () => {
+  const db = env.authenticatedContext("alice").firestore();
+  await assertSucceeds(getDoc(doc(db, "posts/p")));
+  await assertSucceeds(
+    getDocs(query(collection(db, "posts"), where("groupId", "==", "g"))),
+  );
+});
+test("outsiders and anonymous users cannot read posts", async () => {
+  await assertFails(
+    getDoc(doc(env.authenticatedContext("bob").firestore(), "posts/p")),
+  );
+  await assertFails(
+    getDoc(doc(env.unauthenticatedContext().firestore(), "posts/p")),
+  );
+});
+test("client cannot change capacity, memberships or invite codes", async () => {
+  const db = env.authenticatedContext("alice").firestore();
+  await assertFails(setDoc(doc(db, "posts/p"), { number: 100 }));
+  await assertFails(setDoc(doc(db, "groups/g"), { members: ["bob"] }));
+  await assertFails(getDoc(doc(db, "invites/secret")));
+});
+test("device tokens are scoped to the signed-in user", async () => {
+  const db = env.authenticatedContext("alice").firestore();
+  await assertSucceeds(
+    setDoc(doc(db, "users/alice/devices/device"), { token: "test" }),
+  );
+  await assertFails(
+    setDoc(doc(db, "users/bob/devices/device"), { token: "test" }),
+  );
+});

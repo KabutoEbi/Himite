@@ -1,0 +1,23 @@
+{
+  "name": "himite-functions",
+  "private": true,
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check index.js && node --check src/shared.js && node --check src/groups.js && node --check src/posts.js && node --check src/accounts.js && node --check src/notifications.js",
+    "format": "prettier --write '*.js' 'src/*.js'",
+    "format:check": "prettier --check '*.js' 'src/*.js'"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.6.0",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.5.0",
+    "prettier": "^3.10.3"
+  }
+}

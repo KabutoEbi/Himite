@@ -1,62 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../models/post.dart';
+import '../models/post_notification.dart';
+export '../models/post_notification.dart' show notificationCountFor;
 import '../utils/date_time_format.dart';
 import 'post_detail_screen.dart';
-
-enum _NotificationType { deadlineSoon, eventSoon, closed, full }
-
-class _PostNotification {
-  final Post post;
-  final _NotificationType type;
-
-  const _PostNotification({required this.post, required this.type});
-}
-
-List<_PostNotification> _notificationsFor(
-  List<Post> posts,
-  String currentUserId,
-  DateTime now,
-) {
-  final limit = now.add(const Duration(hours: 24));
-  final notifications = <_PostNotification>[];
-
-  for (final post in posts) {
-    final isParticipating = post.isParticipating(currentUserId);
-    final isOwner = post.authorId == currentUserId;
-    final isClosed = post.isClosedAt(now);
-
-    if (isParticipating && isClosed) {
-      notifications.add(
-        _PostNotification(post: post, type: _NotificationType.closed),
-      );
-      continue;
-    }
-    if (!isClosed &&
-        post.deadline.isAfter(now) &&
-        !post.deadline.isAfter(limit)) {
-      notifications.add(
-        _PostNotification(post: post, type: _NotificationType.deadlineSoon),
-      );
-    }
-    if (isParticipating &&
-        post.time.isAfter(now) &&
-        !post.time.isAfter(limit)) {
-      notifications.add(
-        _PostNotification(post: post, type: _NotificationType.eventSoon),
-      );
-    }
-    if (isOwner && !isClosed && !post.hasCapacity) {
-      notifications.add(
-        _PostNotification(post: post, type: _NotificationType.full),
-      );
-    }
-  }
-  return notifications;
-}
-
-int notificationCountFor(List<Post> posts, String currentUserId) =>
-    _notificationsFor(posts, currentUserId, DateTime.now()).length;
 
 class NotificationScreen extends StatelessWidget {
   final List<Post> posts;
@@ -78,7 +26,7 @@ class NotificationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final notifications = _notificationsFor(
+    final notifications = notificationsFor(
       posts,
       currentUserId,
       DateTime.now(),
@@ -134,29 +82,30 @@ class NotificationScreen extends StatelessWidget {
     );
   }
 
-  IconData _iconFor(_NotificationType type) => switch (type) {
-    _NotificationType.deadlineSoon => Icons.timer_outlined,
-    _NotificationType.eventSoon => Icons.event_available_outlined,
-    _NotificationType.closed => Icons.event_busy_outlined,
-    _NotificationType.full => Icons.groups_outlined,
+  IconData _iconFor(PostNotificationType type) => switch (type) {
+    PostNotificationType.deadlineSoon => Icons.timer_outlined,
+    PostNotificationType.eventSoon => Icons.event_available_outlined,
+    PostNotificationType.closed => Icons.event_busy_outlined,
+    PostNotificationType.full => Icons.groups_outlined,
   };
 
-  String _titleFor(_NotificationType type) => switch (type) {
-    _NotificationType.deadlineSoon => '締切が近づいています',
-    _NotificationType.eventSoon => '開催が近づいています',
-    _NotificationType.closed => '参加予定の募集が終了しました',
-    _NotificationType.full => '募集が満員になりました',
+  String _titleFor(PostNotificationType type) => switch (type) {
+    PostNotificationType.deadlineSoon => '締切が近づいています',
+    PostNotificationType.eventSoon => '開催が近づいています',
+    PostNotificationType.closed => '参加予定の募集が終了しました',
+    PostNotificationType.full => '募集が満員になりました',
   };
 
-  String _messageFor(_PostNotification notification) {
+  String _messageFor(PostNotification notification) {
     final post = notification.post;
     return switch (notification.type) {
-      _NotificationType.deadlineSoon =>
+      PostNotificationType.deadlineSoon =>
         '${post.title} • 締切 ${formatDateTime(post.deadline)}',
-      _NotificationType.eventSoon =>
+      PostNotificationType.eventSoon =>
         '${post.title} • 開催 ${formatDateTime(post.time)}',
-      _NotificationType.closed => post.title,
-      _NotificationType.full => '${post.title} • ${post.participantCount}人参加',
+      PostNotificationType.closed => post.title,
+      PostNotificationType.full =>
+        '${post.title} • ${post.participantCount}人参加',
     };
   }
 }
