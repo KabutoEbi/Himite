@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import '../models/app_notice.dart';
+import 'inbox_screen.dart';
 
 import '../models/post.dart';
 import '../utils/date_time_format.dart';
@@ -19,6 +22,12 @@ enum PostSort { newest, eventDate, deadline }
 class MainScreen extends StatefulWidget {
   final List<Post> posts;
   final String currentUserId;
+  final ValueListenable<AsyncSnapshot<List<AppNotice>>>? notices;
+  final Future<void> Function(AppNotice)? onReadNotice;
+  final Future<void> Function(List<AppNotice>)? onReadAllNotices;
+  final Future<void> Function()? onEnableNotifications;
+  final String? loadError;
+  final VoidCallback? onRetry;
   final String? currentUserName;
   final String? currentUserEmail;
   final Future<void> Function()? onSignOut;
@@ -32,6 +41,12 @@ class MainScreen extends StatefulWidget {
     super.key,
     required this.posts,
     required this.currentUserId,
+    this.notices,
+    this.onReadNotice,
+    this.onReadAllNotices,
+    this.onEnableNotifications,
+    this.loadError,
+    this.onRetry,
     this.currentUserName,
     this.currentUserEmail,
     this.onSignOut,
@@ -116,16 +131,39 @@ class _MainScreenState extends State<MainScreen> {
           IconButton(
             tooltip: '通知',
             onPressed: _openNotifications,
-            icon: Badge.count(
-              count: notificationCount,
-              isLabelVisible: notificationCount > 0,
-              child: const Icon(Icons.notifications_none_rounded),
-            ),
+            icon: widget.notices == null
+                ? Badge.count(
+                    count: notificationCount,
+                    isLabelVisible: notificationCount > 0,
+                    child: const Icon(Icons.notifications_none_rounded),
+                  )
+                : ValueListenableBuilder<AsyncSnapshot<List<AppNotice>>>(
+                    valueListenable: widget.notices!,
+                    builder: (context, snapshot, _) {
+                      final count = (snapshot.data ?? [])
+                          .where((n) => !n.read)
+                          .length;
+                      return Badge.count(
+                        count: count,
+                        isLabelVisible: count > 0,
+                        child: const Icon(Icons.notifications_none_rounded),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
       body: Column(
         children: [
+          if (widget.loadError != null)
+            MaterialBanner(
+              key: const ValueKey('posts-load-error'),
+              content: Text(widget.loadError!),
+              leading: const Icon(Icons.cloud_off_outlined),
+              actions: [
+                TextButton(onPressed: widget.onRetry, child: const Text('再試行')),
+              ],
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
             child: Row(
@@ -235,6 +273,7 @@ class _MainScreenState extends State<MainScreen> {
           currentUserName: widget.currentUserName,
           currentUserEmail: widget.currentUserEmail,
           onSignOut: widget.onSignOut,
+          onEnableNotifications: widget.onEnableNotifications,
         ),
       ),
     );
@@ -271,6 +310,17 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Future<void> _openNotifications() {
+    if (widget.notices != null) {
+      return Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => InboxScreen(
+            notices: widget.notices!,
+            onRead: widget.onReadNotice!,
+            onReadAll: widget.onReadAllNotices!,
+          ),
+        ),
+      );
+    }
     return Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => NotificationScreen(

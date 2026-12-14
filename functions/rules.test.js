@@ -12,6 +12,7 @@ const {
   query,
   where,
   getDocs,
+  updateDoc,
 } = require("firebase/firestore");
 const fs = require("node:fs");
 let env;
@@ -67,4 +68,21 @@ test("device tokens are scoped to the signed-in user", async () => {
   await assertFails(
     setDoc(doc(db, "users/bob/devices/device"), { token: "test" }),
   );
+});
+test("only the recipient can read a notice and change its read flag", async () => {
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), "users/alice/notifications/notice"), {
+      title: "募集変更",
+      body: "ランチ",
+      read: false,
+    });
+  });
+  const alice = env.authenticatedContext("alice").firestore();
+  const bob = env.authenticatedContext("bob").firestore();
+  const path = "users/alice/notifications/notice";
+  await assertSucceeds(getDoc(doc(alice, path)));
+  await assertSucceeds(updateDoc(doc(alice, path), { read: true }));
+  await assertFails(updateDoc(doc(alice, path), { title: "改変" }));
+  await assertFails(getDoc(doc(bob, path)));
+  await assertFails(updateDoc(doc(bob, path), { read: true }));
 });

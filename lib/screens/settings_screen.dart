@@ -5,12 +5,14 @@ class SettingsScreen extends StatelessWidget {
   final String? currentUserName;
   final String? currentUserEmail;
   final Future<void> Function()? onSignOut;
+  final Future<void> Function()? onEnableNotifications;
 
   const SettingsScreen({
     super.key,
     this.currentUserName,
     this.currentUserEmail,
     this.onSignOut,
+    this.onEnableNotifications,
   });
 
   @override
@@ -51,7 +53,9 @@ class SettingsScreen extends StatelessWidget {
               subtitle: '招待・プロフィール・通知・アカウント削除',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const CloudSettingsScreen(),
+                  builder: (_) => CloudSettingsScreen(
+                    onEnableNotifications: onEnableNotifications,
+                  ),
                 ),
               ),
             ),

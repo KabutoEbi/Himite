@@ -6,14 +6,14 @@ import '../repositories/cloud_repository.dart';
 import '../repositories/post_repository.dart';
 
 class CloudSettingsScreen extends StatefulWidget {
-  const CloudSettingsScreen({super.key});
+  final Future<void> Function()? onEnableNotifications;
+  const CloudSettingsScreen({super.key, this.onEnableNotifications});
   @override
   State<CloudSettingsScreen> createState() => _CloudSettingsScreenState();
 }
 
 class _CloudSettingsScreenState extends State<CloudSettingsScreen> {
   final _account = AccountRepository();
-  final _notifications = NotificationService();
 
   final cloud = CloudRepository();
   bool busy = false;
@@ -147,7 +147,7 @@ class _CloudSettingsScreenState extends State<CloudSettingsScreen> {
   });
 
   Future<void> _enableNotifications() => run(() async {
-    await _notifications.enable();
+    await widget.onEnableNotifications?.call();
   });
 
   Future<void> _deleteAccount() => run(() async {
@@ -230,7 +230,15 @@ class _CloudSettingsScreenState extends State<CloudSettingsScreen> {
           ),
           ListTile(
             title: const Text('プッシュ通知を有効にする'),
-            onTap: busy ? null : () => _enableNotifications(),
+            subtitle: NotificationService.pushSupported
+                ? null
+                : const Text('iOSは準備中です。アプリ内の通知をご利用ください'),
+            onTap:
+                busy ||
+                    !NotificationService.pushSupported ||
+                    widget.onEnableNotifications == null
+                ? null
+                : () => _enableNotifications(),
           ),
           ListTile(
             title: const Text('アカウントを削除'),

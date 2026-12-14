@@ -1,5 +1,15 @@
 # Firebaseバックエンド
 
+## APNs保留中の動作
+
+iOSプッシュは既定で無効。FCMの自動初期化もInfo.plistで停止している。
+APNsの署名・キー設定が完了した将来のビルドでは
+`--dart-define=IOS_PUSH_ENABLED=true` を指定して明示的に登録する。
+Androidのプッシュは有効化操作で利用可能。
+両OSの通知画面はFirestoreの通知履歴（最新100件）をリアルタイム表示し、
+未読バッジ・個別既読・すべて既読に対応する。APNsなしでも利用できる。
+履歴の生成には通知用Functionsのデプロイ完了が必要。
+
 募集の正本はFirestore。クライアントの書き込みは東京リージョンのCallable Functionsを通す。
 メンバー所属を毎回サーバーで確認し、参加・取消はFirestore Transactionで実行する。
 定員0は無制限。グループは100人まで。オフライン時の参加は確定させず、オンラインで再操作する。
@@ -7,6 +17,11 @@
 ## ローカルテスト
 
 Node.js 22とJavaが必要。
+
+AndroidビルドはGradle 9.3.1 / AGP 9.1.1 / Kotlin 2.4.20を使用する。
+Firebase Auth 25のKotlinメタデータに合わせ、Kotlin 2.2系から更新している。
+既存Flutterプラグインとの互換性のためbuiltInKotlin/newDslのopt-outを維持し、
+アプリのJVMターゲットはcompilerOptionsで17に揃える。
 
 ```sh
 npm ci --prefix functions
@@ -56,7 +71,8 @@ Hiveの既存データは削除しない。設定から本人のFirebase UIDで�
 
 通知は満員・内容変更・開催24時間前・締切24時間前。15分ごとのSchedulerで送信。
 通知IDで重複を抑止する。FCM送信はベストエフォートで、配信保証や失敗時の再送キューは未実装。
-通知履歴はusers/{uid}/notificationsに保存。現在の既存通知画面は日時から計算する表示を維持する。
+通知履歴はusers/{uid}/notificationsに保存し、ログイン後の通知画面で表示する。
+端末内データ用の旧通知画面は、Firebaseに接続しない既存テスト向けに維持する。
 
 ## 検証済みと未検証
 
