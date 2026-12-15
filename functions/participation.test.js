@@ -95,7 +95,7 @@ test("group roster exposes display names only to current members", async () => {
     }),
   );
 });
-test("only owners can manage a group and invitation rotation revokes the old code", async () => {
+test("only owners can manage a group and invitation codes cannot be rotated", async () => {
   const db = getFirestore();
   const group = await api.createGroup.run({
     auth: { uid: "owner" },
@@ -110,17 +110,21 @@ test("only owners can manage a group and invitation rotation revokes the old cod
       data: { id: group.id, action: "rename", name: "hijacked" },
     }),
   );
-  await api.manageGroup.run({
-    auth: { uid: "owner" },
-    data: { id: group.id, action: "rotateInvite" },
-  });
   await assert.rejects(
-    api.joinGroup.run({ auth: { uid: "second" }, data: { code: old } }),
+    api.manageGroup.run({
+      auth: { uid: "owner" },
+      data: { id: group.id, action: "rotateInvite" },
+    }),
+    (error) => error.code === "invalid-argument",
   );
+  assert.equal((await ref.get()).data().inviteCode, old);
+  assert.equal((await db.doc("invites/" + old).get()).data().groupId, group.id);
   await api.manageGroup.run({
     auth: { uid: "owner" },
     data: { id: group.id, action: "transfer", userId: "first" },
   });
+  await api.joinGroup.run({ auth: { uid: "second" }, data: { code: old } });
   await api.leaveGroup.run({ auth: { uid: "owner" }, data: { id: group.id } });
-  assert.deepEqual((await ref.get()).data().members, ["first"]);
+  assert.deepEqual((await ref.get()).data().members, ["first", "second"]);
+  assert.equal((await ref.get()).data().inviteCode, old);
 });

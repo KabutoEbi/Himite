@@ -79,13 +79,6 @@ exports.manageGroup = onCall(options, async (r) => {
           members: FieldValue.arrayRemove(text(r.data.userId)),
         });
         break;
-      case "rotateInvite": {
-        const code = randomBytes(16).toString("hex");
-        tx.delete(db.doc("invites/" + group.inviteCode));
-        tx.create(db.doc("invites/" + code), { groupId: group.ref.id });
-        tx.update(group.ref, { inviteCode: code });
-        break;
-      }
       default:
         throw new HttpsError("invalid-argument", "操作が不正です");
     }

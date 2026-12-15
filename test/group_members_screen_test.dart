@@ -3,16 +3,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:himite/screens/group_members_screen.dart';
 
 void main() {
-  Widget screen(Future<List<Map<String, dynamic>>> Function() load) =>
-      MaterialApp(
-        home: GroupMembersScreen(
-          groupName: 'テストグループ',
-          ownerId: 'owner',
-          currentUserId: 'member',
-          inviteCode: 'test-invite',
-          loadMembers: load,
-        ),
-      );
+  Widget screen(
+    Future<List<Map<String, dynamic>>> Function() load, {
+    bool asOwner = false,
+  }) => MaterialApp(
+    home: GroupMembersScreen(
+      groupName: 'テストグループ',
+      ownerId: 'owner',
+      currentUserId: asOwner ? 'owner' : 'member',
+      inviteCode: 'test-invite',
+      loadMembers: load,
+    ),
+  );
 
   testWidgets('shows member names and keeps invite and actions in the menu', (
     tester,
@@ -58,5 +60,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('参加する人'), findsOneWidget);
     expect(attempts, 2);
+  });
+
+  testWidgets('owners can view invitations but cannot rotate them', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      screen(
+        () async => [
+          {'uid': 'owner', 'name': '主催する人'},
+        ],
+        asOwner: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('グループの操作'));
+    await tester.pumpAndSettle();
+    expect(find.text('招待コードを確認'), findsOneWidget);
+    expect(find.text('名前を変更'), findsOneWidget);
+    expect(find.text('招待コードを更新'), findsNothing);
   });
 }

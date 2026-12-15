@@ -183,8 +183,6 @@ class _GroupsScreenState extends State<GroupsScreen> {
         return;
       }
       data['userId'] = member['uid'];
-    } else {
-      if (!await _confirm('招待コードを更新しますか？', '現在の招待コードは使えなくなります。')) return;
     }
     await _cloud.call('manageGroup', data);
   });

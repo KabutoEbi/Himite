@@ -70,10 +70,6 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
               const PopupMenuItem(value: 'rename', child: Text('名前を変更')),
               const PopupMenuItem(value: 'transfer', child: Text('主催者を交代')),
               const PopupMenuItem(value: 'remove', child: Text('メンバーを削除')),
-              const PopupMenuItem(
-                value: 'rotateInvite',
-                child: Text('招待コードを更新'),
-              ),
             ] else
               const PopupMenuItem(value: 'leave', child: Text('グループを退会')),
           ],
