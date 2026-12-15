@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../widgets/lined_list_view.dart';
 
 import '../models/post.dart';
 import '../utils/date_time_format.dart';
@@ -33,15 +34,12 @@ class ArchiveScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('アーカイブ')),
       body: archivedPosts.isEmpty
           ? const _EmptyArchive()
-          : ListView.separated(
-              padding: const EdgeInsets.all(12),
+          : LinedListView(
               itemCount: archivedPosts.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
                 final post = archivedPosts[index];
-                return Card(
-                  margin: EdgeInsets.zero,
-                  clipBehavior: Clip.antiAlias,
+                return Material(
+                  color: Theme.of(context).colorScheme.surface,
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,

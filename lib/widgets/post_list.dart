@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'lined_list_view.dart';
 import '../models/post.dart';
 import '../utils/date_time_format.dart';
 import 'post_status_chip.dart';
@@ -23,16 +24,13 @@ class PostList extends StatelessWidget {
       return _EmptyState(icon: emptyIcon, message: emptyMessage);
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.all(12),
+    return LinedListView(
       itemCount: posts.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final post = posts[index];
         final isClosed = post.isClosedAt(DateTime.now());
-        return Card(
-          margin: EdgeInsets.zero,
-          clipBehavior: Clip.antiAlias,
+        return Material(
+          color: Theme.of(context).colorScheme.surface,
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,

@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../widgets/lined_list_view.dart';
+import '../widgets/app_navigation_shell.dart';
+import '../widgets/primary_page_view.dart';
 import 'package:flutter/foundation.dart';
 import '../models/app_notice.dart';
 import 'inbox_screen.dart';
@@ -11,6 +14,7 @@ import '../widgets/participant_list.dart';
 import '../widgets/post_card.dart';
 import 'archive_screen.dart';
 import 'create_post_screen.dart';
+import 'groups_screen.dart';
 import 'my_posts_screen.dart';
 import 'notification_screen.dart';
 import 'post_detail_screen.dart';
@@ -63,13 +67,87 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
+  final _navigation = AppNavigationController();
+  final _pages = PageController();
+  int _primaryPage = 0;
+  Key _createFormKey = UniqueKey();
+
   PostFilter? _filter;
   PostSort _sort = PostSort.newest;
   String? _group;
   DateTime? _eventDate;
 
   @override
-  Widget build(BuildContext context) {
+  void dispose() {
+    _navigation.dispose();
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AppNavigationShell(
+    controller: _navigation,
+    home: PopScope(
+      canPop: _primaryPage == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _primaryPage != 0) unawaited(_openPrimaryPage(0));
+      },
+      child: PrimaryPageView(
+        controller: _pages,
+        onPageChanged: (index) {
+          FocusManager.instance.primaryFocus?.unfocus();
+          setState(() => _primaryPage = index);
+        },
+        children: [
+          Builder(builder: _buildHome),
+          CreatePostScreen(
+            key: _createFormKey,
+            currentUserId: widget.currentUserId,
+            onSave: widget.onAddPost,
+            onSaved: () {
+              setState(() => _createFormKey = UniqueKey());
+              unawaited(_openPrimaryPage(0));
+              _showSnackBar('募集を作成しました');
+            },
+          ),
+          if (widget.onSignOut != null)
+            const GroupsScreen()
+          else
+            Scaffold(
+              appBar: AppBar(
+                automaticallyImplyLeading: false,
+                title: const Text('グループ管理'),
+              ),
+              body: const Center(child: Text('グループ管理にはログインが必要です')),
+            ),
+        ],
+      ),
+    ),
+    bottomBar: BottomAppBar(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          IconButton(
+            tooltip: 'メイン画面',
+            onPressed: () => _openPrimaryPage(0),
+            icon: const Icon(Icons.home_outlined),
+          ),
+          IconButton.filled(
+            tooltip: '募集を作成',
+            onPressed: _openCreatePost,
+            icon: const Icon(Icons.add_rounded),
+          ),
+          IconButton(
+            tooltip: 'グループ管理',
+            onPressed: widget.onSignOut == null ? null : _openGroupManagement,
+            icon: const Icon(Icons.groups_outlined),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _buildHome(BuildContext context) {
     final now = DateTime.now();
     final filtered =
         widget.posts.where((p) {
@@ -101,20 +179,10 @@ class _MainScreenState extends State<MainScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        leadingWidth: 104,
-        leading: Row(
-          children: [
-            IconButton(
-              tooltip: '設定',
-              onPressed: _openSettings,
-              icon: const Icon(Icons.settings_outlined),
-            ),
-            IconButton(
-              tooltip: '募集を作成',
-              onPressed: _openCreatePost,
-              icon: const Icon(Icons.add_rounded),
-            ),
-          ],
+        leading: IconButton(
+          tooltip: '設定',
+          onPressed: _openSettings,
+          icon: const Icon(Icons.settings_outlined),
         ),
         title: const Text('Himite'),
         centerTitle: true,
@@ -122,12 +190,7 @@ class _MainScreenState extends State<MainScreen> {
           IconButton(
             tooltip: '自分の予定',
             onPressed: _openMyPosts,
-            icon: const Icon(Icons.person_outline_rounded),
-          ),
-          IconButton(
-            tooltip: 'アーカイブ',
-            onPressed: _openArchive,
-            icon: const Icon(Icons.inventory_2_outlined),
+            icon: const Icon(Icons.event_available_outlined),
           ),
           IconButton(
             tooltip: '通知',
@@ -165,7 +228,8 @@ class _MainScreenState extends State<MainScreen> {
                 TextButton(onPressed: widget.onRetry, child: const Text('再試行')),
               ],
             ),
-          Padding(
+          Container(
+            color: Colors.white,
             padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
             child: Row(
               children: [
@@ -176,11 +240,7 @@ class _MainScreenState extends State<MainScreen> {
                 const Spacer(),
                 IconButton(
                   tooltip: '絞り込み',
-                  style: IconButton.styleFrom(
-                    backgroundColor: hasDetailedFilter
-                        ? Theme.of(context).colorScheme.primaryContainer
-                        : const Color(0xFFF0F3F1),
-                  ),
+                  style: IconButton.styleFrom(backgroundColor: Colors.white),
                   onPressed: () => _showFilterSheet(groups),
                   icon: Icon(
                     Icons.tune_rounded,
@@ -225,7 +285,7 @@ class _MainScreenState extends State<MainScreen> {
                     hasFilters: _filter != null || hasDetailedFilter,
                     onClear: _clearFilters,
                   )
-                : ListView.builder(
+                : LinedListView(
                     itemCount: filtered.length,
                     itemBuilder: (context, index) {
                       final post = filtered[index];
@@ -241,7 +301,7 @@ class _MainScreenState extends State<MainScreen> {
                             _showOperationError('参加状況を変更できませんでした');
                           }
                         },
-                        onOpen: () => Navigator.of(context).push<void>(
+                        onOpen: () => _navigation.key.currentState!.push<void>(
                           MaterialPageRoute(
                             builder: (_) => PostDetailScreen(
                               post: post,
@@ -262,35 +322,37 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 
-  Future<void> _openCreatePost() async {
-    final result = await Navigator.of(context).push<Post>(
-      MaterialPageRoute(
-        builder: (_) => CreatePostScreen(
-          currentUserId: widget.currentUserId,
-          onSave: widget.onAddPost,
-        ),
-      ),
+  Future<void> _openPrimaryPage(int index) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    _navigation.key.currentState!.popUntil((route) => route.isFirst);
+    await _pages.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOutCubic,
     );
-    if (result == null || !mounted) return;
-    _showSnackBar('募集を作成しました');
   }
+
+  Future<void> _openCreatePost() => _openPrimaryPage(1);
 
   Future<void> _openSettings() {
-    return Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => SettingsScreen(
-          currentUserName: widget.currentUserName,
-          currentUserEmail: widget.currentUserEmail,
-          onSignOut: widget.onSignOut,
-          onEnableNotifications: widget.onEnableNotifications,
-        ),
+    return _navigation.open<void>(
+      '/settings',
+      (_) => SettingsScreen(
+        currentUserName: widget.currentUserName,
+        currentUserEmail: widget.currentUserEmail,
+        onSignOut: widget.onSignOut,
+        onEnableNotifications: widget.onEnableNotifications,
+        onOpenArchive: _openArchive,
       ),
     );
   }
 
+  Future<void> _openGroupManagement() => _openPrimaryPage(2);
+
   Future<void> _openArchive() {
-    return Navigator.of(context).push<void>(
+    return _navigation.key.currentState!.push<void>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/archive'),
         builder: (_) => ArchiveScreen(
           posts: widget.posts,
           currentUserId: widget.currentUserId,
@@ -304,23 +366,22 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Future<void> _openMyPosts() {
-    return Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => MyPostsScreen(
-          posts: widget.posts,
-          currentUserId: widget.currentUserId,
-          onUpdatePost: _updatePost,
-          onDeletePost: _deletePost,
-          onClosePost: _closePost,
-          onToggleParticipate: _toggleParticipation,
-        ),
+    return _navigation.open<void>(
+      '/my-posts',
+      (_) => MyPostsScreen(
+        posts: widget.posts,
+        currentUserId: widget.currentUserId,
+        onUpdatePost: _updatePost,
+        onDeletePost: _deletePost,
+        onClosePost: _closePost,
+        onToggleParticipate: _toggleParticipation,
       ),
     );
   }
 
   Future<void> _openNotifications() {
     if (widget.notices != null) {
-      return Navigator.of(context).push<void>(
+      return _navigation.key.currentState!.push<void>(
         MaterialPageRoute(
           builder: (_) => InboxScreen(
             notices: widget.notices!,
@@ -331,7 +392,7 @@ class _MainScreenState extends State<MainScreen> {
         ),
       );
     }
-    return Navigator.of(context).push<void>(
+    return _navigation.key.currentState!.push<void>(
       MaterialPageRoute(
         builder: (_) => NotificationScreen(
           posts: widget.posts,
@@ -353,7 +414,7 @@ class _MainScreenState extends State<MainScreen> {
       ).showSnackBar(const SnackBar(content: Text('募集は削除されたか、現在閲覧できません')));
       return;
     }
-    await Navigator.of(context).push<void>(
+    await _navigation.key.currentState!.push<void>(
       MaterialPageRoute(
         builder: (_) => PostDetailScreen(
           post: post,

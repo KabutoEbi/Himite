@@ -64,6 +64,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
+          automaticallyImplyLeading: false,
           title: const Text('自分の予定'),
           bottom: const TabBar(
             tabs: [

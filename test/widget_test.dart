@@ -135,7 +135,11 @@ void main() {
     );
 
     expect(find.text('1/3人'), findsOneWidget);
-    expect(find.text('残り2人'), findsOneWidget);
+    expect(find.text('残り2人'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('全体')).dx,
+      lessThan(tester.getTopLeft(find.text('1/3人')).dx),
+    );
     await tester.tap(find.byKey(ValueKey('participants-${post.id}')));
     await tester.pumpAndSettle();
 
@@ -280,11 +284,19 @@ void main() {
     );
 
     expect(find.text('昼ごはん'), findsNothing);
-    await tester.tap(find.byTooltip('アーカイブ'));
+    expect(find.byTooltip('アーカイブ'), findsNothing);
+    await tester.tap(find.byTooltip('設定'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('アーカイブ'));
     await tester.pumpAndSettle();
 
     expect(find.text('アーカイブ'), findsOneWidget);
     expect(find.text('昼ごはん'), findsOneWidget);
+    expect(find.byTooltip('メイン画面'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('設定'), findsOneWidget);
+    expect(find.byTooltip('メイン画面'), findsNothing);
   });
 
   testWidgets('shows deadline notifications', (tester) async {

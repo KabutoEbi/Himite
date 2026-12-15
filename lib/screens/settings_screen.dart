@@ -6,6 +6,7 @@ class SettingsScreen extends StatelessWidget {
   final String? currentUserEmail;
   final Future<void> Function()? onSignOut;
   final Future<void> Function()? onEnableNotifications;
+  final VoidCallback? onOpenArchive;
 
   const SettingsScreen({
     super.key,
@@ -13,6 +14,7 @@ class SettingsScreen extends StatelessWidget {
     this.currentUserEmail,
     this.onSignOut,
     this.onEnableNotifications,
+    this.onOpenArchive,
   });
 
   @override
@@ -37,20 +39,16 @@ class SettingsScreen extends StatelessWidget {
           _SettingsTile(
             icon: Icons.inventory_2_outlined,
             title: 'アーカイブ',
-            subtitle: '終了した募集を自動的に移動',
-            onTap: () => _showInfo(
-              context,
-              title: 'アーカイブ',
-              message: '締切または手動で終了した募集は、自動的にアーカイブへ移動します。',
-            ),
+            subtitle: '終了した募集を確認',
+            onTap: onOpenArchive,
           ),
           const SizedBox(height: 24),
           if (onSignOut != null) ...[
             const _SectionLabel('アカウント'),
             _SettingsTile(
               icon: Icons.manage_accounts_outlined,
-              title: 'グループ・アカウント管理',
-              subtitle: '招待・プロフィール・通知・アカウント削除',
+              title: 'アカウント管理',
+              subtitle: 'プロフィール・通知・アカウント削除',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => CloudSettingsScreen(

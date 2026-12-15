@@ -11,12 +11,14 @@ class CreatePostScreen extends StatefulWidget {
   final String currentUserId;
   final Post? initialPost;
   final FutureOr<void> Function(Post)? onSave;
+  final VoidCallback? onSaved;
 
   const CreatePostScreen({
     super.key,
     required this.currentUserId,
     this.initialPost,
     this.onSave,
+    this.onSaved,
   });
 
   bool get isEditing => initialPost != null;
@@ -41,6 +43,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   String? _deadlineError;
   bool _saving = false;
   Post? _draft;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _groupSubscription;
 
   @override
   void initState() {
@@ -56,30 +59,36 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     _selectedDeadline = post?.deadline;
     _groupId = post?.groupId;
     if (Firebase.apps.isNotEmpty && FirebaseAuth.instance.currentUser != null) {
-      FirebaseFirestore.instance
+      _groupSubscription = FirebaseFirestore.instance
           .collection('groups')
           .where('members', arrayContains: widget.currentUserId)
-          .get()
-          .then((snapshot) {
-            if (!mounted) return;
-            setState(() {
-              _groups = {
-                for (final d in snapshot.docs) d.id: d.data()['name'] as String,
-              };
-              _groupId ??= _groups.keys.firstOrNull;
-              if (_groupId != null) {
-                _selectedGroup = _groups[_groupId] ?? _selectedGroup;
-              }
-            });
-          })
-          .catchError((Object error) {
-            if (mounted) setState(() => _deadlineError = 'グループを取得できません');
-          });
+          .snapshots()
+          .listen(
+            (snapshot) {
+              if (!mounted) return;
+              setState(() {
+                _groups = {
+                  for (final d in snapshot.docs)
+                    d.id: d.data()['name'] as String,
+                };
+                if (!_groups.containsKey(_groupId)) {
+                  _groupId = _groups.keys.firstOrNull;
+                }
+                if (_groupId != null) {
+                  _selectedGroup = _groups[_groupId] ?? _selectedGroup;
+                }
+              });
+            },
+            onError: (Object error) {
+              if (mounted) setState(() => _deadlineError = 'グループを取得できません');
+            },
+          );
     }
   }
 
   @override
   void dispose() {
+    _groupSubscription?.cancel();
     _titleController.dispose();
     _placeController.dispose();
     _numberController.dispose();
@@ -251,7 +260,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     setState(() => _saving = true);
     try {
       await widget.onSave?.call(post);
-      if (mounted) Navigator.of(context).pop(post);
+      if (mounted) {
+        if (widget.onSaved != null) {
+          widget.onSaved!();
+        } else {
+          Navigator.of(context).pop(post);
+        }
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -268,6 +283,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: widget.isEditing,
+        centerTitle: true,
         title: Text(widget.isEditing ? '募集を編集' : '募集を作成'),
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),

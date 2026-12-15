@@ -60,6 +60,34 @@ void main() {
     createdAt: DateTime.now(),
   );
 
+  testWidgets(
+    'embedded form completes only after saving without popping its page',
+    (tester) async {
+      final pending = Completer<void>();
+      var completed = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CreatePostScreen(
+            currentUserId: 'owner',
+            initialPost: post().copyWith(group: '全体'),
+            onSave: (_) => pending.future,
+            onSaved: () => completed++,
+          ),
+        ),
+      );
+      final save = find.byKey(const ValueKey('save-post-button'));
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pump();
+      expect(completed, 0);
+      pending.complete();
+      await tester.pumpAndSettle();
+      expect(completed, 1);
+      expect(find.byType(CreatePostScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('failed close leaves recruitment open and restores controls', (
     tester,
   ) async {

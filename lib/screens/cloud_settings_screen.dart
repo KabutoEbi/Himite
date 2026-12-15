@@ -90,49 +90,6 @@ class _CloudSettingsScreenState extends State<CloudSettingsScreen> {
     );
   }
 
-  Future<String?> _chooseMember(String groupId, String action) async {
-    final response = await cloud.functions
-        .httpsCallable('getGroupMembers')
-        .call({'id': groupId});
-    final members = (response.data['members'] as List).cast<Map>();
-    if (!mounted) return null;
-    final uid = await showDialog<String>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: const Text('メンバーを選択'),
-        children: [
-          for (final member in members.where(
-            (m) => m['uid'] != _account.user.uid,
-          ))
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, member['uid'] as String),
-              child: Text(member['name'] as String),
-            ),
-        ],
-      ),
-    );
-    if (uid == null || !mounted) return null;
-    final name = members.firstWhere((m) => m['uid'] == uid)['name'];
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(action == 'remove' ? 'メンバーを削除しますか？' : '主催者を交代しますか？'),
-        content: Text('対象: $name'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('キャンセル'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('実行'),
-          ),
-        ],
-      ),
-    );
-    return confirmed == true ? uid : null;
-  }
-
   Future<void> _migratePosts() => run(() async {
     final user = _account.user;
 
@@ -150,63 +107,6 @@ class _CloudSettingsScreenState extends State<CloudSettingsScreen> {
       await cloud.save(post.copyWith(groupId: group.id));
     }
   });
-
-  Future<void> _manageGroup() => run(() async {
-    final group = await _chooseGroup(ownedOnly: true);
-    if (group == null || !mounted) return;
-    final id = group.id;
-    final action = await showDialog<String>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: const Text('グループ操作'),
-        children: [
-          for (final entry in {
-            'rename': '名前を変更',
-            'transfer': '主催者を交代',
-            'remove': 'メンバーを削除',
-            'rotateInvite': '招待コードを更新',
-          }.entries)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, entry.key),
-              child: Text(entry.value),
-            ),
-        ],
-      ),
-    );
-    if (action == null) return;
-    final data = <String, dynamic>{'id': id.trim(), 'action': action};
-    if (action == 'rename') {
-      final name = await input('新しい名前');
-      if (name == null) return;
-      data['name'] = name;
-    }
-    if (action == 'transfer' || action == 'remove') {
-      final uid = await _chooseMember(id, action);
-      if (uid == null) return;
-      data['userId'] = uid.trim();
-    }
-    await cloud.call('manageGroup', data);
-  });
-
-  Future<void> _createGroup() => run(() async {
-    final name = await input('グループ名');
-    if (name == null) return;
-    await cloud.call('createGroup', {'name': name});
-  });
-
-  Future<void> _joinGroup() => run(() async {
-    final code = await input('招待コード');
-    if (code == null) return;
-    await cloud.call('joinGroup', {'code': code.trim()});
-  });
-
-  Future<void> _leaveGroup(QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
-      run(() async {
-        final answer = await input('退会する場合は「退会」と入力');
-        if (answer == '退会') {
-          await cloud.call('leaveGroup', {'id': doc.id});
-        }
-      });
 
   Future<void> _renameAccount() => run(() async {
     final name = await input('新しい表示名');
@@ -259,7 +159,7 @@ class _CloudSettingsScreenState extends State<CloudSettingsScreen> {
   Widget build(BuildContext context) {
     final user = _account.user;
     return Scaffold(
-      appBar: AppBar(title: const Text('グループ・アカウント管理')),
+      appBar: AppBar(title: const Text('アカウント管理')),
       body: ListView(
         children: [
           if (busy) const LinearProgressIndicator(),
@@ -267,48 +167,6 @@ class _CloudSettingsScreenState extends State<CloudSettingsScreen> {
             title: const Text('端末内の募集を移行'),
             subtitle: const Text('現在のアカウントが作成した募集を指定グループへコピー'),
             onTap: busy ? null : () => _migratePosts(),
-          ),
-          ListTile(
-            title: const Text('グループを管理'),
-            subtitle: const Text('名前変更・主催者交代・メンバー削除・招待コード更新'),
-            onTap: busy ? null : () => _manageGroup(),
-          ),
-          ListTile(
-            title: const Text('グループを作成'),
-            onTap: busy ? null : () => _createGroup(),
-          ),
-          ListTile(
-            title: const Text('招待コードで参加'),
-            onTap: busy ? null : () => _joinGroup(),
-          ),
-          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: cloud.db
-                .collection('groups')
-                .where('members', arrayContains: user.uid)
-                .snapshots(),
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return const ListTile(title: Text('グループを取得できません'));
-              }
-              return Column(
-                children: [
-                  for (final doc in snapshot.data?.docs ?? [])
-                    ListTile(
-                      title: Text(doc.data()['name']),
-                      subtitle: SelectableText(
-                        '${(doc.data()['members'] as List).length}人のメンバー\n招待コード: ${doc.data()['inviteCode']}',
-                      ),
-                      trailing: doc.data()['ownerId'] == user.uid
-                          ? const Text('主催者')
-                          : IconButton(
-                              tooltip: '退会',
-                              icon: const Icon(Icons.exit_to_app),
-                              onPressed: busy ? null : () => _leaveGroup(doc),
-                            ),
-                    ),
-                ],
-              );
-            },
           ),
           const Divider(),
           ListTile(

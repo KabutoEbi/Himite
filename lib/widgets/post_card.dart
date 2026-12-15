@@ -24,9 +24,8 @@ class PostCard extends StatelessWidget {
     final isParticipating = post.isParticipating(currentUserId);
     final isClosed = post.isClosedAt(now);
     final canJoin = post.canToggleParticipation(currentUserId, now);
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      clipBehavior: Clip.antiAlias,
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
       child: InkWell(
         onTap: onOpen,
         child: Padding(
@@ -34,63 +33,75 @@ class PostCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      post.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    post.group,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+              Text(
+                post.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 10),
               _PostMetaRow(icon: Icons.location_on_outlined, text: post.place),
               const SizedBox(height: 5),
-              _PostMetaRow(
-                icon: Icons.calendar_today_outlined,
-                text: formatDateTime(post.time),
-              ),
-              const SizedBox(height: 12),
-              const Divider(height: 1),
-              const SizedBox(height: 8),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TextButton.icon(
-                    key: ValueKey('participants-${post.id}'),
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(0, 32),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: () => onShowParticipants(post),
-                    icon: const Icon(Icons.group_outlined, size: 17),
-                    label: Text(
-                      post.number > 0
-                          ? '${post.participantCount}/${post.number}人'
-                          : '${post.participantCount}人',
+                  Expanded(
+                    child: _PostMetaRow(
+                      icon: Icons.calendar_today_outlined,
+                      text: formatDateTime(post.time),
+                      maxLines: 2,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  _CapacityIndicator(post: post),
-                  const Spacer(),
-                  Text(
-                    '締切 ${formatDateTime(post.deadline)}',
-                    style: Theme.of(context).textTheme.bodySmall,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _PostMetaRow(
+                      icon: Icons.schedule_outlined,
+                      text: formatDateTime(post.deadline),
+                      maxLines: 2,
+                      alignEnd: true,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            post.group,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        TextButton.icon(
+                          key: ValueKey('participants-${post.id}'),
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () => onShowParticipants(post),
+                          icon: const Icon(Icons.group_outlined, size: 17),
+                          label: Text(
+                            post.number > 0
+                                ? '${post.participantCount}/${post.number}人'
+                                : '${post.participantCount}人',
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(width: 4),
                   IconButton(
@@ -125,62 +136,34 @@ class PostCard extends StatelessWidget {
   }
 }
 
-class _CapacityIndicator extends StatelessWidget {
-  final Post post;
-
-  const _CapacityIndicator({required this.post});
-
-  @override
-  Widget build(BuildContext context) {
-    if (post.number <= 0) {
-      return const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.all_inclusive_rounded, size: 15, color: Color(0xFF66736D)),
-          SizedBox(width: 5),
-          Text(
-            '定員なし',
-            style: TextStyle(fontSize: 12, color: Color(0xFF66736D)),
-          ),
-        ],
-      );
-    }
-
-    final remaining = (post.number - post.participantCount).clamp(
-      0,
-      post.number,
-    );
-    final isFull = remaining == 0;
-    return Text(
-      isFull ? '満員' : '残り$remaining人',
-      key: ValueKey('remaining-capacity-${post.id}'),
-      style: TextStyle(
-        color: isFull
-            ? const Color(0xFF8B9691)
-            : Theme.of(context).colorScheme.primary,
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-      ),
-    );
-  }
-}
-
 class _PostMetaRow extends StatelessWidget {
   final IconData icon;
   final String text;
+  final int maxLines;
+  final bool alignEnd;
 
-  const _PostMetaRow({required this.icon, required this.text});
+  const _PostMetaRow({
+    required this.icon,
+    required this.text,
+    this.maxLines = 1,
+    this.alignEnd = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisAlignment: alignEnd
+          ? MainAxisAlignment.end
+          : MainAxisAlignment.start,
       children: [
         Icon(icon, size: 15, color: const Color(0xFF66736D)),
         const SizedBox(width: 6),
-        Expanded(
+        Flexible(
+          fit: alignEnd ? FlexFit.loose : FlexFit.tight,
           child: Text(
             text,
-            maxLines: 1,
+            textAlign: alignEnd ? TextAlign.right : TextAlign.left,
+            maxLines: maxLines,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 13, color: Color(0xFF66736D)),
           ),
